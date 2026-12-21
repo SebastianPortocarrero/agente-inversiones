@@ -216,10 +216,15 @@ def acciones_equivalentes(clases, nemonico):
 
 
 def factor_no_listadas(clases, base):
-    """Empresas que solo inscriben en la BVL sus acciones de INVERSIÓN (Minsur): las
-    acciones comunes existen pero no cotizan, así que la bolsa muestra solo una parte del
-    capital. El balance de SMV separa "Capital emitido" (comunes) de "Acciones de
-    inversión"; el factor lleva lo listado al total: (capital + inversión) ÷ inversión."""
+    """Empresas que solo inscriben en la BVL sus acciones de INVERSIÓN (Minsur, Southern
+    Perú): las acciones comunes existen pero no cotizan, así que la bolsa muestra solo una
+    parte del capital. El factor lleva lo listado al total de la empresa.
+
+    Fuente preferida: la utilidad por acción de inversión que la PROPIA empresa reporta a
+    SMV (utilidad de 12 meses ÷ esa utilidad por acción = acciones equivalentes). Recoge
+    la participación real de las acciones de inversión, que no siempre es la proporción
+    contable (en Southern Perú está fijada en 17.3%). Si la empresa no la reporta, se usa
+    el balance: (capital emitido + acciones de inversión) ÷ acciones de inversión."""
     listadas = [c for c in clases if c["acciones"]]
     if not base or not base["trimestres"] or not listadas:
         return 1.0
@@ -227,7 +232,17 @@ def factor_no_listadas(clases, base):
         return 1.0
     d = base["trimestres"][-1]["datos"]
     capital, inversion = d.get("capital") or 0, d.get("acciones_inversion") or 0
-    return (capital + inversion) / inversion if capital > 0 and inversion > 0 else 1.0
+    por_balance = (capital + inversion) / inversion if capital > 0 and inversion > 0 else 1.0
+    ultimos = base["trimestres"][-4:]
+    seguidos = len(ultimos) == 4 and ultimos[-1]["orden"] - ultimos[0]["orden"] == 3
+    utilidad = sum(t["datos"].get("utilidad_ctrl_q") or 0 for t in ultimos)
+    upa_inv = sum(t["datos"].get("eps_inv_q") or 0 for t in ultimos)
+    mismo_nominal = len({c["nominal"] for c in listadas}) == 1
+    if seguidos and mismo_nominal and utilidad > 0 and upa_inv > 0:
+        por_upa = (utilidad / upa_inv) * 1e6 / sum(c["acciones"] for c in listadas)
+        if por_balance == 1.0 or 0.5 < por_upa / por_balance < 2:      # coherente con el balance
+            return por_upa
+    return por_balance
 
 
 def dps_12m(dividendos, cur, fx):

@@ -93,8 +93,10 @@ function pintarVivo() {
   const { ok, hora } = estado.vivo;
   caja.classList.toggle('ok', ok);
   const h = horaLima(hora);
+  // Antes de la primera operación del día la BVL aún no informa hora: se muestra el último cierre
+  const cierre = estado.mercado.reduce((m, f) => (f.f && f.f > m ? f.f : m), '');
   caja.querySelector('span').textContent = ok
-    ? `BVL · último negocio ${h || '—'}`
+    ? (h ? `BVL · último negocio ${h}` : `BVL · cierre del ${fecha(cierre)}`)
     : `Cotizaciones del ${fecha((estado.meta.generado || '').slice(0, 10))}`;
   caja.title = ok
     ? 'Cotizaciones tomadas directamente de la Bolsa de Valores de Lima; se actualizan cada minuto mientras la página está abierta.'
