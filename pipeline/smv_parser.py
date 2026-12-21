@@ -288,9 +288,10 @@ def _datos_financiera(B, R, F, tipo):
     # Hay dos formatos SBS: el resumido (estados consolidados) y el detallado (estados
     # individuales: "TOTAL DEL ACTIVO", "CARTERA DE CREDITOS", "DISPONIBLE"...).
     patrimonio = _primera(B, r"^total (del )?patrimonio$")
-    utilidad = R.primero(["Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio"])
+    NETA = ("Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio", "Utilidad (Pérdida) Neta del Ejercicio")
+    utilidad = R.primero(list(NETA))
     f_ctrl = None
-    for etiqueta in ("Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio"):
+    for etiqueta in NETA:
         if R.tiene(etiqueta):
             f_ctrl = R.fila("Propietarios de la Controladora", despues_de=etiqueta)
             break
@@ -318,14 +319,14 @@ def _datos_financiera(B, R, F, tipo):
         "patrimonio_ctrl": B.val("Patrimonio Atribuible a los Propietarios de la Controladora") or patrimonio,
         "minoritarios": B.val("Participaciones No Controladoras"),
         "patrimonio": patrimonio,
-        "uai_q": _primera(R, r"^resultado (del ejercicio )?antes de impuesto"),
+        "uai_q": _primera(R, r"^resultado (del ejercicio |de operacion )?antes de impuesto"),
         "impuesto_q": _primera(R, r"^(gasto|ingreso|\(gasto\)).{0,14}impuesto|^impuesto a las ganancias|^impuesto a la renta"),
         "utilidad_q": utilidad, "utilidad_ctrl_q": utilidad_ctrl,
         "eps_q": R.primero(["Ganancias (Pérdida) Básica por Acción Común", "Utilidad (pérdida) básica por acción"], escala=False),
         "eps_inv_q": R.primero(["Ganancias (Pérdida) Básica por Acción de Inversión"], escala=False),
         "ing_financieros_q": 0.0, "gas_financieros_q": 0.0, "dif_cambio_q": 0.0,
         "gastos_ventas_q": 0.0, "otros_ing_op_q": 0.0, "otros_gas_op_q": 0.0, "otras_ganancias_q": 0.0,
-        "ebit_q": R.primero(["RESULTADO DE OPERACIÓN"]),
+        "ebit_q": R.primero(["RESULTADO DE OPERACIÓN", "RESULTADO DE OPERACIÓN ANTES DE IMPUESTO"]),
         "gastos_admin_q": abs(_primera(R, r"^gastos de administracion")
                               or _suma(R, r"^(gastos de personal|gastos por servicios recibidos de terceros|impuestos y contribuciones)")),
         "fco_ytd": fco, "capex_ytd": capex, "fci_ytd": fci, "fcf_fin_ytd": fcfin,
@@ -357,7 +358,7 @@ def _datos_financiera(B, R, F, tipo):
         })
     else:
         primas = _primera(R, r"^primas y aportes ganados netos") or _primera(R, r"^primas ganadas netas")
-        siniestros = abs(_primera(R, r"^siniestros (y prestaciones )?incurridos netos"))
+        siniestros = abs(_primera(R, r"^siniestros (y prestaciones )?incurridos( netos| \(netos\))"))
         inversiones = _primera(R, r"^resultado de inversiones")
         datos.update({
             # ingresos de una aseguradora: primas ganadas + ingresos de inversiones
