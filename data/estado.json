@@ -1,7 +1,15 @@
 {
- "revisado": "2026-12-21T16:37:51+00:00",
+ "revisado": "2026-12-21T17:29:58+00:00",
  "pendientes": {},
  "ultimos": [
+  {
+   "ticker": "MAPFSGC1",
+   "periodo": "3T2026",
+   "fecha": "2026-11-18",
+   "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
+   "doc": "https://documents.bvl.com.pe/hhii/CS0004/20261118121401/CICS00042026TC301.PDF",
+   "incorporado": true
+  },
   {
    "ticker": "MOROCOI1",
    "periodo": "3T2026",
@@ -99,6 +107,30 @@
    "incorporado": true
   },
   {
+   "ticker": "POSITIC1",
+   "periodo": "3T2026",
+   "fecha": "2026-11-16",
+   "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
+   "doc": "https://documents.bvl.com.pe/hhii/A80069/20261116173301/CIA800692026TC301.PDF",
+   "incorporado": true
+  },
+  {
+   "ticker": "RIMSEGC1",
+   "periodo": "3T2026",
+   "fecha": "2026-11-16",
+   "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
+   "doc": "https://documents.bvl.com.pe/hhii/B80037/20261116165201/CIB800372026TC301.PDF",
+   "incorporado": true
+  },
+  {
+   "ticker": "SCOTIAC1",
+   "periodo": "3T2026",
+   "fecha": "2026-11-16",
+   "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
+   "doc": "https://documents.bvl.com.pe/hhii/B80012/20261116172601/CIB800122026TC301.PDF",
+   "incorporado": true
+  },
+  {
    "ticker": "SNJACIC1",
    "periodo": "3T2026",
    "fecha": "2026-11-16",
@@ -155,43 +187,11 @@
    "incorporado": true
   },
   {
-   "ticker": "INVFALC1",
+   "ticker": "BAP",
    "periodo": "3T2026",
    "fecha": "2026-11-09",
    "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
-   "doc": "https://documents.bvl.com.pe/hhii/J41105/20261109173601/CIJ411052026TC301.PDF",
-   "incorporado": true
-  },
-  {
-   "ticker": "SAGAC1",
-   "periodo": "3T2026",
-   "fecha": "2026-11-09",
-   "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
-   "doc": "https://documents.bvl.com.pe/hhii/014313/20261109175001/CI0143132026TC301.PDF",
-   "incorporado": true
-  },
-  {
-   "ticker": "ANDEXBC1",
-   "periodo": "3T2026",
-   "fecha": "2026-11-02",
-   "titulo": "Información Financiera Intermedia Individual al 30-Set-2026",
-   "doc": "https://documents.bvl.com.pe/hhii/CM0002/20261102142301/CICM00022026TI301.PDF",
-   "incorporado": true
-  },
-  {
-   "ticker": "CONCESI1",
-   "periodo": "1T2026",
-   "fecha": "2026-11-02",
-   "titulo": "Información Financiera Intermedia Consolidada al 31-Mar-2026 (regularización)",
-   "doc": "https://documents.bvl.com.pe/hhii/OE3557/20261102191801/CROE35572026TC101.PDF",
-   "incorporado": true
-  },
-  {
-   "ticker": "ENPACII1",
-   "periodo": "3T2026",
-   "fecha": "2026-11-02",
-   "titulo": "Información Financiera Intermedia Individual al 30-Set-2026",
-   "doc": "https://documents.bvl.com.pe/hhii/OE4860/20261102191801/CIOE48602026TI301.PDF",
+   "doc": "https://documents.bvl.com.pe/hhii/B60051/20261109210401/CIB600512026TC301.PDF",
    "incorporado": true
   }
  ]
