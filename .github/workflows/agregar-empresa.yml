@@ -1,0 +1,78 @@
+# Agrega una empresa a la cobertura completa desde la web de GitHub, sin usar la terminal:
+#   pestaña Actions → "Agregar empresa" → Run workflow → escribir nemónico y nombre.
+# Descarga sus estados financieros de SMV, los verifica, reconstruye el sitio y lo publica.
+name: Agregar empresa
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticker:
+        description: "Nemónico en la BVL (ej. SIDERC1)"
+        required: true
+      nombre:
+        description: "Nombre de la empresa tal como aparece en SMV, o una parte inequívoca (ej. SIDERURGICA DEL PERU)"
+        required: true
+      tipo:
+        description: "Tipo de estados financieros"
+        type: choice
+        options: [Consolidada, Individual]
+        default: Consolidada
+      anios:
+        description: "Años de historia a descargar"
+        default: "4"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  agregar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Descargar estados financieros de SMV
+        env:
+          TICKER: ${{ inputs.ticker }}
+          NOMBRE: ${{ inputs.nombre }}
+          TIPO: ${{ inputs.tipo }}
+          ANIOS: ${{ inputs.anios }}
+        run: python -u -m pipeline.agregar "$TICKER" "$NOMBRE" --tipo "$TIPO" --anios "$ANIOS"
+
+      - name: Control de calidad de la base
+        run: python -m pipeline.verificar
+
+      - name: Reconstruir datos del sitio
+        run: python -m pipeline.construir
+
+      - name: Guardar cambios
+        env:
+          TICKER: ${{ inputs.ticker }}
+        run: |
+          git config user.name "quipu-bot"
+          git config user.email "quipu-bot@users.noreply.github.com"
+          git add data web/data
+          git diff --cached --quiet || git commit -m "cobertura: se agrega $TICKER"
+          git pull --rebase
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: publicar
+        uses: actions/deploy-pages@v4
