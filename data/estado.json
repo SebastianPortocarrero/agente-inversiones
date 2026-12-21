@@ -1,5 +1,5 @@
 {
- "revisado": "2026-12-21T05:06:35+00:00",
+ "revisado": "2026-12-21T05:32:49+00:00",
  "pendientes": {},
  "ultimos": [
   {
@@ -72,6 +72,14 @@
    "fecha": "2026-10-29",
    "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
    "doc": "https://documents.bvl.com.pe/hhii/B20003/20261029193401/CIB200032026TC301.PDF",
+   "incorporado": true
+  },
+  {
+   "ticker": "CORAREI1",
+   "periodo": "3T2026",
+   "fecha": "2026-10-29",
+   "titulo": "Información Financiera Intermedia Consolidada al 30-Set-2026",
+   "doc": "https://documents.bvl.com.pe/hhii/CI0003/20261029173001/CICI00032026TC301.PDF",
    "incorporado": true
   },
   {
@@ -184,14 +192,6 @@
    "fecha": "2026-07-30",
    "titulo": "Información Financiera Intermedia Consolidada al 30-Jun-2026",
    "doc": "https://documents.bvl.com.pe/hhii/B20003/20260730190201/CIB200032026TC201.PDF",
-   "incorporado": true
-  },
-  {
-   "ticker": "ENGIEC1",
-   "periodo": "2T2026",
-   "fecha": "2026-07-30",
-   "titulo": "Información Financiera Intermedia Individual al 30-Jun-2026",
-   "doc": "https://documents.bvl.com.pe/hhii/002829/20260730180701/CI0028292026TI201.PDF",
    "incorporado": true
   }
  ]
