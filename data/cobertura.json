@@ -39,6 +39,16 @@
   "tipo": "Consolidada",
   "moneda": "USD"
  },
+ "BAP": {
+  "empresa_smv": "CREDICORP LTD",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "BBVAC1": {
+  "empresa_smv": "BANCO BBVA PERU",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "BROCALC1": {
   "empresa_smv": "MINERA EL BROCAL",
   "tipo": "Individual",
@@ -139,6 +149,11 @@
   "tipo": "Individual",
   "moneda": "PEN"
  },
+ "IFS": {
+  "empresa_smv": "INTERCORP FINANCIAL SERVICES",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "INDECOI1": {
   "empresa_smv": "INDECO",
   "tipo": "Consolidada",
@@ -184,6 +199,11 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "MAPFSGC1": {
+  "empresa_smv": "MAPFRE PERU COMPAÑIA DE SEGUROS",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "MICHEI1": {
   "empresa_smv": "MICHELL",
   "tipo": "Individual",
@@ -214,6 +234,11 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "PACIFIC1": {
+  "empresa_smv": "PACIFICO COMPAÑIA DE SEGUROS",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "PLUZENC1": {
   "empresa_smv": "PLUZ ENERG",
   "tipo": "Individual",
@@ -229,8 +254,28 @@
   "tipo": "Individual",
   "moneda": "PEN"
  },
+ "POSITIC1": {
+  "empresa_smv": "LA POSITIVA SEGUROS",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "QUALSGC1": {
+  "empresa_smv": "QUALITAS COMPAÑIA DE SEGUROS",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "RIMSEGC1": {
+  "empresa_smv": "RIMAC SEGUROS",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "SAGAC1": {
   "empresa_smv": "SAGA FALABELLA",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "SCOTIAC1": {
+  "empresa_smv": "SCOTIABANK PERU",
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
@@ -267,6 +312,11 @@
  "UNACEMC1": {
   "empresa_smv": "UNACEM CORP S.A.A.",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "VIVSEGC1": {
+  "empresa_smv": "VIVIR SEGUROS",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "VOLCABC1": {
