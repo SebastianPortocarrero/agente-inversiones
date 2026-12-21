@@ -4,9 +4,19 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "AIHC1": {
+  "empresa_smv": "ANDINO INVESTMENT HOLDING",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "ALICORC1": {
   "empresa_smv": "ALICORP S.A.A.",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "ANDEXBC1": {
+  "empresa_smv": "MINERA ANDINA DE EXPLORACIONES",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "ATACOBC1": {
@@ -14,9 +24,24 @@
   "tipo": "Individual",
   "moneda": "USD"
  },
+ "AUSTRAC1": {
+  "empresa_smv": "AUSTRAL GROUP",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "BACKUSI1": {
   "empresa_smv": "UNION DE CERVECERIAS PERUANAS BACKUS Y JOHNSTON S.A.A.",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "BAMC1": {
+  "empresa_smv": "BOSQUES AMAZONICOS",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "BROCALC1": {
+  "empresa_smv": "MINERA EL BROCAL",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "BUENAVC1": {
@@ -24,8 +49,23 @@
   "tipo": "Consolidada",
   "moneda": "USD"
  },
+ "CARTAVC1": {
+  "empresa_smv": "CARTAVIO",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "CASAGRC1": {
   "empresa_smv": "CASA GRANDE",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "COCESUC1": {
+  "empresa_smv": "CORPORACION CERVESUR",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "CONCESI1": {
+  "empresa_smv": "CONSORCIO CEMENTERO DEL SUR",
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
@@ -44,10 +84,30 @@
   "tipo": "Individual",
   "moneda": "USD"
  },
+ "EGEPIBC1": {
+  "empresa_smv": "GENERACION PIURA",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "ELCOMEI1": {
+  "empresa_smv": "EDITORA EL COMERCIO",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "ENGIEC1": {
   "empresa_smv": "ENGIE ENERGIA PERU",
   "tipo": "Individual",
   "moneda": "USD"
+ },
+ "ENPACII1": {
+  "empresa_smv": "ENERGIA DEL PACIFICO",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "ETNAI1": {
+  "empresa_smv": "ACUMULADORES ETNA",
+  "tipo": "Individual",
+  "moneda": "PEN"
  },
  "EXALMC1": {
   "empresa_smv": "PESQUERA EXALMAR",
@@ -59,8 +119,38 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "FILAMEI1": {
+  "empresa_smv": "FILAMENTOS INDUSTRIALES",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "GLORIAI1": {
+  "empresa_smv": "LECHE GLORIA",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "HIDRA2C1": {
+  "empresa_smv": "HIDRANDINA",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "INDECOI1": {
+  "empresa_smv": "INDECO",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "INRETC1": {
   "empresa_smv": "INRETAIL PERU CORP",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "INTPEBC1": {
+  "empresa_smv": "INTEGRATEL",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "INVCENC1": {
+  "empresa_smv": "INVERSIONES CENTENARIO",
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
@@ -69,14 +159,29 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "IPCHBC1": {
+  "empresa_smv": "INVERSIONES PORTUARIAS CHANCAY",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "LAREDOC1": {
   "empresa_smv": "AGROINDUSTRIAL LAREDO",
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "LUISAI1": {
+  "empresa_smv": "MINERA SANTA LUISA",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "LUSURC1": {
   "empresa_smv": "LUZ DEL SUR S.A.A.",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "MICHEI1": {
+  "empresa_smv": "MICHELL",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "MINCORI1": {
@@ -88,6 +193,11 @@
   "empresa_smv": "MINSUR",
   "tipo": "Consolidada",
   "moneda": "USD"
+ },
+ "MOROCOI1": {
+  "empresa_smv": "SAN IGNACIO DE MOROCOCHA",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
  },
  "NEXAPEC1": {
   "empresa_smv": "NEXA RESOURCES PERU",
@@ -109,9 +219,34 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "POMALCC1": {
+  "empresa_smv": "AGROINDUSTRIAL POMALCA",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "SAGAC1": {
+  "empresa_smv": "SAGA FALABELLA",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "SEALDC1": {
+  "empresa_smv": "SOCIEDAD ELECTRICA DEL SUR OESTE",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "SHPC1": {
+  "empresa_smv": "SHOUGANG HIERRO PERU",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "SIDERC1": {
   "empresa_smv": "EMPRESA SIDER",
   "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "SNJACIC1": {
+  "empresa_smv": "AGROINDUSTRIAS SAN JACINTO",
+  "tipo": "Consolidada",
   "moneda": "PEN"
  },
  "SNJUANC1": {
