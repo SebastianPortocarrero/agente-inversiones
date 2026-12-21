@@ -79,6 +79,11 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "CREDITC1": {
+  "empresa_smv": "BANCO DE CREDITO DEL PERU",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "CVERDEC1": {
   "empresa_smv": "SOCIEDAD MINERA CERRO VERDE S.A.A.",
   "tipo": "Individual",

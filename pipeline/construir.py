@@ -456,6 +456,9 @@ def construir_completo(args):
                              "psr": r(div(convertir(fila["p"] * acc_m, cur, mon_e, fx), t["ingresos"])),
                              "ing": r(convertir(t["ingresos"], mon_e, "PEN", fx), 1),
                              "util": r(convertir(t["utilidad_ctrl"], mon_e, "PEN", fx), 1)})
+                if series["financiera"]:
+                    # bancos y aseguradoras: sin deuda financiera, EBITDA ni capital de trabajo
+                    fila.update({k: None for k in ("roic", "m_bruto", "dn_ebitda", "dn_ebit", "liq", "ev_ebit", "ev_ebitda")})
                 fila.update(multiplos(fila["p"], lpa, vpa, dps))
                 detalle.update({"cobertura": "smv", "fund": series,
                                 "verificacion": verificar(fila, ref),

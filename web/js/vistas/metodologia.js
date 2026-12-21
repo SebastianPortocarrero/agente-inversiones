@@ -54,7 +54,7 @@ export function metodologia(vista) {
       <li>Las cotizaciones son las que la BVL publica en su web; no son un servicio de tiempo real con garantía.</li>
       <li>Muchas acciones de la BVL se negocian poco: su último precio puede tener días o semanas, y sus múltiplos pierden significado. La ficha lo indica.</li>
       <li>El histórico de precios no está ajustado por dividendos ni por entregas de acciones liberadas.</li>
-      <li>Los bancos, financieras y aseguradoras usan otro formato contable; varios indicadores pensados para empresas industriales no les aplican.</li>
+      <li>Bancos, financieras y aseguradoras presentan sus estados con el plan de cuentas de la SBS. Para ellos no se muestran los indicadores de EBITDA, deuda financiera ni capital de trabajo (los intereses y las reservas son su negocio) y se agregan los propios: margen financiero, morosidad, costo de riesgo, eficiencia y créditos/depósitos en bancos; siniestralidad, margen técnico y rendimiento de inversiones en seguros. Sus «ingresos» son intereses + comisiones + resultado por operaciones financieras (bancos) o primas ganadas + ingresos de inversiones (seguros).</li>
       <li>El número de acciones es el inscrito en la BVL y no descuenta las acciones que la propia empresa mantiene en tesorería; cuando son muchas, la utilidad por acción queda algo subestimada (la sección de verificación de cada ficha lo deja ver).</li>
       <li>El precio de Graham y el precio techo de Bazin son reglas prácticas de referencia, no valoraciones.</li>
     </ul>

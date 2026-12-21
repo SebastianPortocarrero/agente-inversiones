@@ -69,7 +69,7 @@ export async function empresa(vista, ticker) {
       <div class="rejilla g3" id="res-graf"></div>
     </section>
     <section class="seccion" id="solidez">
-      <div class="cab"><h2>Deuda y rentabilidad</h2><span class="sub">Evolución trimestre a trimestre</span></div>
+      <div class="cab"><h2>${f.tipo_financiera === 'banco' ? 'Rentabilidad y cartera' : f.tipo_financiera === 'seguro' ? 'Rentabilidad y negocio asegurador' : 'Deuda y rentabilidad'}</h2><span class="sub">Evolución trimestre a trimestre</span></div>
       <div class="rejilla g2" id="sol-graf"></div>
     </section>` : ''}
 
@@ -223,7 +223,7 @@ export async function empresa(vista, ticker) {
       return { s, xs: s.map((x) => x.label) };
     };
     const { s: s0, xs: xs0 } = seriesDe('anual');
-    const gRes = tarjeta({ tipo: 'barras', titulo: 'Ingresos y utilidades', sub: 'Ventas, utilidad operativa y utilidad neta', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
+    const gRes = tarjeta({ tipo: 'barras', titulo: 'Ingresos y utilidades', sub: f.tipo_financiera === 'banco' ? 'Intereses + comisiones + ROF, resultado de operación y utilidad neta' : f.tipo_financiera === 'seguro' ? 'Primas ganadas + ingresos de inversiones, resultado de operación y utilidad neta' : 'Ventas, utilidad operativa y utilidad neta', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
       series: [{ nombre: 'Ingresos', valores: s0.map((x) => x.ingresos) }, { nombre: 'Utilidad operativa', valores: s0.map((x) => x.ebit) }, { nombre: 'Utilidad neta', valores: s0.map((x) => x.utilidad_ctrl) }] });
     const margenes = (s) => [
       ...(f.financiera ? [] : [{ nombre: 'Margen bruto', valores: s.map((x) => (x.ingresos > 0 ? x.bruta / x.ingresos : null)) }]),
@@ -232,7 +232,7 @@ export async function empresa(vista, ticker) {
     const gMar = tarjeta({ tipo: 'lineas', titulo: 'Márgenes', sub: 'Porcentaje de las ventas', xs: xs0, series: margenes(s0), fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 260 });
     const gFlujo = tarjeta({ tipo: 'barras', titulo: 'Flujo de caja', sub: 'Flujo operativo, inversión en activos y flujo libre', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
       series: [{ nombre: 'Flujo operativo', valores: s0.map((x) => x.fco) }, { nombre: 'Inversión (capex)', color: 'var(--s4)', valores: s0.map((x) => x.capex) }, { nombre: 'Flujo libre', color: 'var(--s3)', valores: s0.map((x) => x.fcl) }] });
-    cajaRes.append(gRes, gMar, gFlujo);
+    cajaRes.append(gRes, gMar, ...(f.financiera ? [] : [gFlujo]));
     vista.querySelectorAll('#per-res button').forEach((b) => b.addEventListener('click', () => {
       vista.querySelectorAll('#per-res button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       const { s, xs } = seriesDe(b.dataset.p);
@@ -243,16 +243,33 @@ export async function empresa(vista, ticker) {
 
     const q = f.trimestres, t = f.ttm, xq = q.map((x) => x.label), xt = t.map((x) => x.label);
     const d = (x, y) => (vacio(x) || vacio(y) || y <= 0 ? null : x / y);
-    vista.querySelector('#sol-graf').append(
-      tarjeta({ tipo: 'lineas', titulo: 'Rentabilidad', sub: 'Sobre patrimonio (ROE), activos (ROA) y capital invertido (ROIC), 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
-        series: [{ nombre: 'ROE', valores: t.map((x) => d(x.utilidad_ctrl, x.patrimonio_ctrl)) }, { nombre: 'ROA', valores: t.map((x) => d(x.utilidad, x.activos)) }, { nombre: 'ROIC', valores: t.map((x) => d(x.ebit + x.impuesto, x.patrimonio_ctrl + x.deuda)) }] }),
-      tarjeta({ tipo: 'lineas', titulo: 'Deuda financiera y caja', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
-        series: [{ nombre: 'Deuda financiera', valores: q.map((x) => x.deuda) }, { nombre: 'Caja', valores: q.map((x) => x.caja) }] }),
-      tarjeta({ tipo: 'lineas', titulo: 'Deuda neta / utilidad operativa', sub: 'Años de utilidad operativa (12 meses) para pagar la deuda neta', xs: xt, fmtY: (v) => veces(v, 1), fmtTip: (v) => veces(v, 2), alto: 250,
-        series: [{ nombre: 'Deuda neta/EBIT', valores: t.map((x) => d(x.deuda_neta, x.ebit)) }] }),
-      tarjeta({ tipo: 'lineas', titulo: 'Estructura del balance', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
-        series: [{ nombre: 'Activos', valores: q.map((x) => x.activos) }, { nombre: 'Pasivos', valores: q.map((x) => x.pasivos) }, { nombre: 'Patrimonio', valores: q.map((x) => x.patrimonio) }] }),
-    );
+    const rentab = tarjeta({ tipo: 'lineas', titulo: 'Rentabilidad', sub: f.financiera ? 'Sobre patrimonio (ROE) y activos (ROA), 12 meses' : 'Sobre patrimonio (ROE), activos (ROA) y capital invertido (ROIC), 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
+      series: [{ nombre: 'ROE', valores: t.map((x) => d(x.utilidad_ctrl, x.patrimonio_ctrl)) }, { nombre: 'ROA', valores: t.map((x) => d(x.utilidad, x.activos)) },
+        ...(f.financiera ? [] : [{ nombre: 'ROIC', valores: t.map((x) => d(x.ebit + x.impuesto, x.patrimonio_ctrl + x.deuda)) }])] });
+    const balance = tarjeta({ tipo: 'lineas', titulo: 'Estructura del balance', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+      series: [{ nombre: 'Activos', valores: q.map((x) => x.activos) }, { nombre: 'Pasivos', valores: q.map((x) => x.pasivos) }, { nombre: 'Patrimonio', valores: q.map((x) => x.patrimonio) }] });
+    if (f.tipo_financiera === 'banco') {
+      vista.querySelector('#sol-graf').append(rentab,
+        tarjeta({ tipo: 'lineas', titulo: 'Créditos y depósitos', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+          series: [{ nombre: 'Cartera de créditos', valores: q.map((x) => x.creditos) }, { nombre: 'Depósitos', valores: q.map((x) => x.depositos) }] }),
+        tarjeta({ tipo: 'lineas', titulo: 'Calidad de la cartera', sub: 'Morosidad (trimestre) y costo de riesgo (12 meses)', xs: xt, fmtY: (v) => pct(v, 1), fmtTip: (v) => pct(v, 2), alto: 250,
+          series: [{ nombre: 'Morosidad', valores: t.map((x) => d(x.cartera_atrasada, x.creditos)) }, { nombre: 'Costo de riesgo', valores: t.map((x) => d(x.provisiones, x.creditos)) }] }),
+        balance);
+    } else if (f.tipo_financiera === 'seguro') {
+      vista.querySelector('#sol-graf').append(rentab,
+        tarjeta({ tipo: 'lineas', titulo: 'Siniestralidad y margen técnico', sub: 'Sobre las primas ganadas, 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
+          series: [{ nombre: 'Siniestralidad', valores: t.map((x) => d(x.siniestros, x.primas)) }, { nombre: 'Margen técnico', valores: t.map((x) => d(x.res_tecnico, x.primas)) }] }),
+        tarjeta({ tipo: 'lineas', titulo: 'Inversiones y reservas técnicas', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+          series: [{ nombre: 'Inversiones', valores: q.map((x) => x.inversiones) }, { nombre: 'Reservas técnicas', valores: q.map((x) => x.reservas_tecnicas) }] }),
+        balance);
+    } else {
+      vista.querySelector('#sol-graf').append(rentab,
+        tarjeta({ tipo: 'lineas', titulo: 'Deuda financiera y caja', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+          series: [{ nombre: 'Deuda financiera', valores: q.map((x) => x.deuda) }, { nombre: 'Caja', valores: q.map((x) => x.caja) }] }),
+        tarjeta({ tipo: 'lineas', titulo: 'Deuda neta / utilidad operativa', sub: 'Años de utilidad operativa (12 meses) para pagar la deuda neta', xs: xt, fmtY: (v) => veces(v, 1), fmtTip: (v) => veces(v, 2), alto: 250,
+          series: [{ nombre: 'Deuda neta/EBIT', valores: t.map((x) => d(x.deuda_neta, x.ebit)) }] }),
+        balance);
+    }
 
     // estados financieros
     const FILAS = [
@@ -267,9 +284,30 @@ export async function empresa(vista, ticker) {
       ['g', 'Flujo de efectivo'],
       ['fco', 'Flujo de actividades de operación'], ['capex', 'Inversión en activos (capex)', -1], ['fcl', 'Flujo de caja libre', 1, 1], ['div_pagados', 'Dividendos pagados', -1],
     ];
+    const FILAS_FIN = f.tipo_financiera === 'banco' ? [
+      ['g', 'Estado de resultados'],
+      ['intereses', 'Ingresos por intereses'], ['gasto_intereses', 'Gastos por intereses', -1], ['margen_fin', 'Margen financiero bruto', 1, 1],
+      ['provisiones', 'Provisiones para créditos', -1], ['comisiones', 'Comisiones netas'], ['rof', 'Resultado por operaciones financieras'],
+      ['g_admin', 'Gastos de administración', -1], ['ebit', 'Resultado de operación', 1, 1], ['uai', 'Utilidad antes de impuestos'],
+      ['impuesto', 'Impuesto a la renta'], ['utilidad', 'Utilidad neta', 1, 1], ['utilidad_ctrl', 'Utilidad neta atribuible a la controladora'],
+      ['g', 'Balance (al cierre del periodo)'],
+      ['caja', 'Disponible'], ['creditos', 'Cartera de créditos (neta)', 1, 1], ['cartera_atrasada', 'Cartera atrasada'],
+      ['activos', 'Activos totales', 1, 1], ['depositos', 'Depósitos', 1, 1], ['pasivos', 'Pasivos totales', 1, 1],
+      ['minoritarios', 'Participaciones no controladoras'], ['patrimonio', 'Patrimonio', 1, 1],
+      ['g', 'Flujo de efectivo'], ['fco', 'Flujo de actividades de operación'], ['div_pagados', 'Dividendos pagados', -1],
+    ] : [
+      ['g', 'Estado de resultados'],
+      ['primas', 'Primas ganadas netas'], ['siniestros', 'Siniestros netos', -1], ['res_tecnico', 'Resultado técnico', 1, 1],
+      ['res_inversiones', 'Resultado de inversiones'], ['g_admin', 'Gastos de administración', -1], ['ebit', 'Resultado de operación', 1, 1],
+      ['impuesto', 'Impuesto a la renta'], ['utilidad', 'Utilidad neta', 1, 1], ['utilidad_ctrl', 'Utilidad neta atribuible a la controladora'],
+      ['g', 'Balance (al cierre del periodo)'],
+      ['caja', 'Disponible'], ['inversiones', 'Inversiones financieras', 1, 1], ['activos', 'Activos totales', 1, 1],
+      ['reservas_tecnicas', 'Reservas técnicas', 1, 1], ['pasivos', 'Pasivos totales', 1, 1], ['patrimonio', 'Patrimonio', 1, 1],
+      ['g', 'Flujo de efectivo'], ['fco', 'Flujo de actividades de operación'], ['div_pagados', 'Dividendos pagados', -1],
+    ];
     const pintarEeff = (per) => {
       const cols = f[per].slice(-12).reverse();
-      const filas = FILAS.filter(([k]) => k === 'g' || cols.some((c) => !vacio(c[k]) && c[k] !== 0));
+      const filas = (f.financiera ? FILAS_FIN : FILAS).filter(([k]) => k === 'g' || cols.some((c) => !vacio(c[k]) && c[k] !== 0));
       vista.querySelector('#eeff-tabla').innerHTML = `<table class="eeff"><thead><tr><th>${per === 'ttm' ? '12 meses a' : 'Periodo'}</th>${cols.map((c) => `<th>${esc(c.label)}</th>`).join('')}</tr></thead>
         <tbody>${filas.map(([k, n, signo = 1, total]) => (k === 'g'
           ? `<tr class="grupo"><td colspan="${cols.length + 1}">${n}</td></tr>`

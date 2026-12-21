@@ -27,7 +27,15 @@ BALANCE = {"activos_totales": "activos", "activo_corriente": "act_corr", "caja":
            "patrimonio": "patrimonio", "patrimonio_ctrl": "patrimonio_ctrl",
            "minoritarios": "minoritarios", "capital": "capital",
            "acciones_inversion": "acciones_inversion"}
-SUMABLES = list(RESULTADOS.values()) + ["bruta", "fco", "capex", "fcl", "div_pagados", "dya", "ebitda"]
+# Campos propios de bancos y aseguradoras (None en empresas industriales)
+FIN_FLUJOS = {"intereses_q": "intereses", "gasto_intereses_q": "gasto_intereses", "margen_fin_q": "margen_fin",
+              "provisiones_q": "provisiones", "comisiones_q": "comisiones", "rof_q": "rof",
+              "primas_q": "primas", "siniestros_q": "siniestros", "res_tecnico_q": "res_tecnico",
+              "res_inversiones_q": "res_inversiones"}
+FIN_BALANCE = {"creditos": "creditos", "cartera_bruta": "cartera_bruta", "cartera_atrasada": "cartera_atrasada",
+               "depositos": "depositos", "reservas_tecnicas": "reservas_tecnicas", "inversiones": "inversiones"}
+SUMABLES = list(RESULTADOS.values()) + ["bruta", "fco", "capex", "fcl", "div_pagados", "dya", "ebitda"] \
+    + list(FIN_FLUJOS.values())
 
 
 def cargar(ticker):
@@ -56,6 +64,8 @@ def construir(base):
             q[alias] = d.get(k, 0.0)
         for k, alias in BALANCE.items():
             q[alias] = d.get(k, 0.0)
+        for k, alias in {**FIN_FLUJOS, **FIN_BALANCE}.items():
+            q[alias] = d.get(k)
         q["bruta"] = q["ingresos"] - q["costo"]
         q["deuda"] = d.get("deuda_fin_corriente", 0.0) + d.get("deuda_fin_no_corriente", 0.0)
         q["deuda_cp"] = d.get("deuda_fin_corriente", 0.0)
@@ -80,7 +90,7 @@ def construir(base):
         vals = [w.get(campo) for w in ventana]
         return None if any(v is None for v in vals) else sum(vals)
 
-    foto = [k for k in list(BALANCE.values()) + ["deuda", "deuda_cp", "deuda_neta"]]
+    foto = [k for k in list(BALANCE.values()) + ["deuda", "deuda_cp", "deuda_neta"] + list(FIN_BALANCE.values())]
 
     ttm = []
     for i in range(3, len(trimestres)):
@@ -111,8 +121,10 @@ def construir(base):
 
     limpiar = lambda filas: [{k: (_r(v) if isinstance(v, float) else v) for k, v in f.items()}
                              for f in filas]
+    ultimo = crudos[-1]["datos"] if crudos else {}
     return {"moneda": base["moneda"], "tipo_eeff": base["tipo_eeff"],
             "financiera": bool(trimestres and trimestres[-1]["financiera"]),
+            "tipo_financiera": ultimo.get("tipo_financiera"),
             "reporta_dya": reporta_dya,
             "trimestres": limpiar(trimestres), "ttm": limpiar(ttm), "anual": limpiar(anual)}
 

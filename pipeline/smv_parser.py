@@ -155,6 +155,12 @@ def leer_excel(ruta):
     R = _Seccion(secciones.get("resultados", []))
     F = _Seccion(secciones.get("flujo", []))
 
+    # Bancos, financieras y seguros usan otra plantilla de SMV (plan de cuentas SBS)
+    if B.tiene("Cartera de créditos (neto)") or B.tiene("Obligaciones con el público"):
+        return {"cabecera": cab, "datos": _redondear(_datos_financiera(B, R, F, "banco"))}
+    if B.tiene("Reservas Técnicas por Primas") or R.tiene("Primas de Seguros Netas"):
+        return {"cabecera": cab, "datos": _redondear(_datos_financiera(B, R, F, "seguro"))}
+
     es_financiera = R.tiene("Ingreso por Intereses") and not R.val("Ingresos de Actividades Ordinarias")
 
     AC = dict(despues_de="Activos Corrientes", antes_de="Activos No Corrientes")
@@ -242,5 +248,119 @@ def leer_excel(ruta):
         "dya_ytd": dya,
         "es_financiera": bool(es_financiera),
     }
-    datos = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in datos.items()}
-    return {"cabecera": cab, "datos": datos}
+    return {"cabecera": cab, "datos": _redondear(datos)}
+
+
+def _redondear(datos):
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in datos.items()}
+
+
+def _suma(seccion, patron, col=2):
+    """Suma TODAS las filas cuya etiqueta normalizada cumple la expresión (p.ej. la cartera de
+    créditos aparece en el activo corriente y en el no corriente)."""
+    total = 0.0
+    for lab, f in seccion.filas:
+        if re.search(patron, lab) and len(f) > col:
+            total += _num(f[col])
+    return total / MILES_A_MILLONES
+
+
+def _primera(seccion, patron, col=2):
+    for lab, f in seccion.filas:
+        if re.search(patron, lab) and len(f) > col:
+            return _num(f[col]) / MILES_A_MILLONES
+    return 0.0
+
+
+def _datos_financiera(B, R, F, tipo):
+    """Plantilla SBS de bancos, financieras y aseguradoras.
+
+    Se llenan los MISMOS campos que en una empresa industrial (para que ROE, ROA, P/U,
+    P/VL, márgenes y estados financieros funcionen igual) y además los propios del negocio:
+      banco   cartera de créditos, cartera atrasada, depósitos, margen financiero,
+              provisiones, comisiones, resultado por operaciones financieras (ROF)
+      seguro  primas ganadas, siniestros, resultado técnico, resultado de inversiones,
+              reservas técnicas, inversiones financieras
+    En un banco el interés ES el negocio: no hay "deuda financiera" en el sentido industrial
+    y los indicadores de endeudamiento y de EBITDA no aplican (el sitio no los muestra)."""
+    patrimonio = B.val("Total Patrimonio")
+    utilidad = R.primero(["Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio"])
+    f_ctrl = None
+    for etiqueta in ("Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio"):
+        if R.tiene(etiqueta):
+            f_ctrl = R.fila("Propietarios de la Controladora", despues_de=etiqueta)
+            break
+    utilidad_ctrl = (_num(f_ctrl[2]) / MILES_A_MILLONES) if f_ctrl is not None else utilidad
+
+    # flujo de efectivo (acumulado del año)
+    fco = _primera(F, r"^(flujos? de )?efectivo y equivalentes? de efectivo.{0,25}actividades de operacion")
+    fci = _primera(F, r"^(flujos? de )?efectivo y equivalentes? de efectivo.{0,25}actividades de inversion")
+    fcfin = _primera(F, r"^(flujos? de )?efectivo y equivalentes? de efectivo.{0,25}actividades de financiamiento")
+    capex = abs(_suma(F, r"^compra de (inmuebles|activos intangibles|intangibles)"))
+    dya = abs(_primera(F, r"depreciacion y amortizacion"))
+
+    datos = {
+        "caja": B.primero(["Disponibles", "Disponible"]),
+        "cxc": 0.0, "inventarios": 0.0, "ppe": B.primero(["Inmuebles, mobiliario y equipo (neto)"]),
+        "intangibles": _suma(B, r"^activos intangibles") + _suma(B, r"^plusvalia$"),
+        "activo_corriente": B.val("Total Activo Corriente"),
+        "activos_totales": B.primero(["TOTAL ACTIVO", "TOTAL PASIVO Y PATRIMONIO"]),
+        "deuda_fin_corriente": 0.0, "deuda_fin_no_corriente": 0.0, "cxp": 0.0,
+        "pasivo_corriente": B.val("Total Pasivo Corriente"),
+        "total_pasivos": B.val("Total Pasivo"),
+        "capital": B.primero(["Capital social"]),
+        "acciones_inversion": B.primero(["Acciones de inversión"]),
+        "acciones_propias": 0.0,
+        "patrimonio_ctrl": B.val("Patrimonio Atribuible a los Propietarios de la Controladora") or patrimonio,
+        "minoritarios": B.val("Participaciones No Controladoras"),
+        "patrimonio": patrimonio,
+        "uai_q": _primera(R, r"^resultado (del ejercicio )?antes de impuesto"),
+        "impuesto_q": _primera(R, r"^(gasto|ingreso|\(gasto\)).{0,14}impuesto|^impuesto a las ganancias"),
+        "utilidad_q": utilidad, "utilidad_ctrl_q": utilidad_ctrl,
+        "eps_q": R.primero(["Ganancias (Pérdida) Básica por Acción Común"], escala=False),
+        "eps_inv_q": R.primero(["Ganancias (Pérdida) Básica por Acción de Inversión"], escala=False),
+        "ing_financieros_q": 0.0, "gas_financieros_q": 0.0, "dif_cambio_q": 0.0,
+        "gastos_ventas_q": 0.0, "otros_ing_op_q": 0.0, "otros_gas_op_q": 0.0, "otras_ganancias_q": 0.0,
+        "ebit_q": R.primero(["RESULTADO DE OPERACIÓN"]),
+        "gastos_admin_q": abs(_primera(R, r"^gastos de administracion")),
+        "fco_ytd": fco, "capex_ytd": capex, "fci_ytd": fci, "fcf_fin_ytd": fcfin,
+        "dividendos_pagados_ytd": abs(_primera(F, r"^dividendos pagados")),
+        "dya_ytd": dya, "es_financiera": True, "tipo_financiera": tipo,
+    }
+    if tipo == "banco":
+        intereses = _primera(R, r"^ingresos? por intereses")
+        gasto_int = abs(_primera(R, r"^gastos? por intereses"))
+        comisiones = _primera(R, r"^comisiones")
+        rof = _primera(R, r"^resultados? por operaciones financieras")
+        vigente = _suma(B, r"^cartera de creditos vigentes")
+        refinanciada = _suma(B, r"^cartera de creditos (refinanciados|reestructurados)")
+        vencida = _suma(B, r"^cartera de creditos vencidos")
+        judicial = _suma(B, r"^cartera de creditos en cobranza judicial")
+        datos.update({
+            # ingresos del negocio bancario: intereses + comisiones netas + ROF
+            "ingresos_q": intereses + comisiones + rof,
+            "costo_ventas_q": gasto_int,
+            "intereses_q": intereses, "gasto_intereses_q": gasto_int,
+            "margen_fin_q": intereses - gasto_int,
+            "provisiones_q": abs(_primera(R, r"^provision(es)? para (creditos|incobrabilidad)")),
+            "comisiones_q": comisiones, "rof_q": rof,
+            "creditos": _suma(B, r"^cartera de creditos \(neto\)"),
+            "cartera_bruta": vigente + refinanciada + vencida + judicial,
+            "cartera_atrasada": vencida + judicial,
+            "depositos": _suma(B, r"^obligaciones con el publico") + _suma(B, r"^depositos de empresas del sistema financiero"),
+        })
+    else:
+        primas = _primera(R, r"^primas y aportes ganados netos") or _primera(R, r"^primas ganadas netas")
+        siniestros = abs(_primera(R, r"^siniestros (y prestaciones )?incurridos netos"))
+        inversiones = _primera(R, r"^resultado de inversiones")
+        datos.update({
+            # ingresos de una aseguradora: primas ganadas + ingresos de inversiones
+            "ingresos_q": primas + _primera(R, r"^ingresos de inversiones"),
+            "costo_ventas_q": siniestros,
+            "primas_q": primas, "siniestros_q": siniestros,
+            "res_tecnico_q": _primera(R, r"^resultado tecnico$"),
+            "res_inversiones_q": inversiones,
+            "reservas_tecnicas": _suma(B, r"^reservas tecnicas por (primas|siniestros)"),
+            "inversiones": _suma(B, r"^inversiones financieras"),
+        })
+    return datos

@@ -7,7 +7,7 @@ import { num, pct, veces, dinero, millones, vacio, tipoEeff } from './formato.js
 const div = (a, b) => (vacio(a) || vacio(b) || b === 0 ? null : a / b);
 const pos = (v) => (!vacio(v) && v > 0 ? v : null);
 
-export const GRUPOS = ['Valuación', 'Rentabilidad', 'Endeudamiento', 'Liquidez', 'Por acción', 'Crecimiento', 'Precio de referencia'];
+export const GRUPOS = ['Valuación', 'Rentabilidad', 'Banca', 'Seguros', 'Endeudamiento', 'Liquidez', 'Por acción', 'Crecimiento', 'Precio de referencia'];
 
 const TEXTOS = {
   pl: ['Cuántos años de la utilidad actual se pagan al comprar la acción.', 'Menos de 10: bajo (conviene entender por qué) · 10 a 18: razonable · más de 18: exigente. Compárese siempre con empresas del mismo sector.'],
@@ -17,6 +17,15 @@ const TEXTOS = {
   ev_ebit: ['Valor total de la empresa frente a su utilidad operativa.', 'Sirve para comparar empresas con distinto nivel de deuda.'],
   p_ebit: ['Capitalización frente a la utilidad operativa.', 'Se lee junto con EV/EBIT: si difieren mucho, la deuda pesa.'],
   p_activos: ['Capitalización frente al total de activos.', 'Referencia de cuánto valora el mercado la base de activos.'],
+  nim: ['Margen financiero (intereses ganados menos intereses pagados) sobre los activos totales.', 'Mide cuánto rinde el balance del banco. En la banca peruana suele estar entre 4% y 7%.'],
+  morosidad: ['Créditos vencidos o en cobranza judicial frente al total de la cartera.', 'Más bajo es mejor. En la banca peruana suele estar entre 2% y 5%; las microfinancieras tienen niveles más altos.'],
+  costo_riesgo: ['Provisiones por créditos incobrables de 12 meses frente a la cartera.', 'Cuánto de la cartera se da por perdido cada año. Más de 3% indica una cartera riesgosa o un ciclo malo.'],
+  eficiencia: ['Gastos de administración frente a los ingresos operativos (margen financiero + comisiones + ROF).', 'Más bajo es mejor: menos de 40% es muy eficiente; más de 55%, costoso.'],
+  cred_dep: ['Cartera de créditos frente a los depósitos del público.', 'Cerca de 100% o menos: el banco presta con sus depósitos. Muy por encima depende de fondeo más caro.'],
+  apalancamiento: ['Activos totales frente al patrimonio.', 'En un banco es normal que esté entre 8x y 12x; más alto, menos colchón ante pérdidas.'],
+  siniestralidad: ['Siniestros pagados (neto de reaseguro) frente a las primas ganadas.', 'Más bajo es mejor. Entre 55% y 70% es habitual; sobre 80% el negocio de seguros apenas deja margen.'],
+  rend_inversiones: ['Resultado de las inversiones de 12 meses sobre la cartera de inversiones.', 'Una aseguradora gana también invirtiendo las primas antes de pagar siniestros.'],
+  margen_tecnico: ['Resultado técnico (primas menos siniestros, comisiones y gastos técnicos) sobre las primas ganadas.', 'Positivo: el negocio de asegurar gana por sí solo, antes de inversiones.'],
   p_ebitda: ['Precio de la acción frente a la generación operativa de caja por acción.', 'Como el P/U, pero antes de intereses, impuestos, depreciación y amortización.'],
   p_capgiro: ['Cuánto se paga por cada sol de capital de trabajo (activo corriente menos pasivo corriente).', 'Negativo significa que el pasivo corriente supera al activo corriente: el indicador pierde lectura.'],
   p_acn: ['Cuánto se paga por cada sol de activo corriente que queda después de restar TODOS los pasivos (criterio de Graham).', 'Casi siempre es negativo; un valor positivo y bajo es poco común y señala una empresa valorada por debajo de sus activos líquidos netos.'],
@@ -231,6 +240,39 @@ function conSmv(a, p) {
     [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio actual', dinero(p, cur)]], null,
     { nota: bazin ? `El precio actual está ${pct(Math.abs(p / bazin - 1), 1)} ${p > bazin ? 'por encima' : 'por debajo'} de esta referencia.` : 'N/D: sin dividendos en efectivo en los últimos 12 meses.', fuente: 'Registro de beneficios BVL' });
 
+  if (financiera) {
+    // Bancos y aseguradoras: los indicadores de EBITDA, deuda financiera y capital de trabajo
+    // no aplican (los intereses y las reservas SON su negocio). Se agregan los propios del sector.
+    const NO_APLICA = new Set(['ev_ebitda', 'ev_ebit', 'p_ebit', 'p_ebitda', 'p_capgiro', 'p_acn', 'p_fcl', 'roic', 'roce',
+      'm_ebitda', 'rot_activos', 'dn_pat', 'dn_ebitda', 'dn_ebit', 'db_pat', 'cobertura', 'liq', 'acida']);
+    for (let k = I.length - 1; k >= 0; k--) if (NO_APLICA.has(I[k].key)) I.splice(k, 1);
+    const mEbit = I.find((i) => i.key === 'm_ebit');
+    if (mEbit) mEbit.nombre = 'Margen operativo';
+    const fin = (key, grupo, nombre, valor, fmt, formula, entradas, serie) => add(key, grupo, nombre, valor, fmt, formula, entradas, serie);
+    if (f.tipo_financiera === 'banco') {
+      const ingOp = (x) => (vacio(x.margen_fin) ? null : x.margen_fin + (x.comisiones || 0) + (x.rof || 0));
+      fin('nim', 'Banca', 'Margen financiero / Activos', div(t.margen_fin, t.activos), '%', 'Margen financiero (12 meses) ÷ Activos totales',
+        [['Margen financiero', M(t.margen_fin)], ['Activos', M(t.activos)]], serieTTM((x) => div(x.margen_fin, x.activos)));
+      fin('morosidad', 'Banca', 'Morosidad', div(t.cartera_atrasada, pos(t.creditos)), '%', '(Créditos vencidos + en cobranza judicial) ÷ Cartera de créditos',
+        [['Cartera atrasada', M(t.cartera_atrasada)], ['Cartera de créditos', M(t.creditos)]], serieQ((x) => div(x.cartera_atrasada, pos(x.creditos))));
+      fin('costo_riesgo', 'Banca', 'Costo de riesgo', div(t.provisiones, pos(t.creditos)), '%', 'Provisiones por créditos (12 meses) ÷ Cartera de créditos',
+        [['Provisiones', M(t.provisiones)], ['Cartera de créditos', M(t.creditos)]], serieTTM((x) => div(x.provisiones, pos(x.creditos))));
+      fin('eficiencia', 'Banca', 'Ratio de eficiencia', div(t.g_admin, pos(ingOp(t))), '%', 'Gastos de administración ÷ (Margen financiero + Comisiones + ROF)',
+        [['Gastos de administración', M(t.g_admin)], ['Margen financiero', M(t.margen_fin)], ['Comisiones', M(t.comisiones)], ['ROF', M(t.rof)]],
+        serieTTM((x) => div(x.g_admin, pos(ingOp(x)))));
+      fin('cred_dep', 'Banca', 'Créditos / Depósitos', div(t.creditos, pos(t.depositos)), '%', 'Cartera de créditos ÷ Depósitos',
+        [['Cartera de créditos', M(t.creditos)], ['Depósitos', M(t.depositos)]], serieQ((x) => div(x.creditos, pos(x.depositos))));
+    } else if (f.tipo_financiera === 'seguro') {
+      fin('siniestralidad', 'Seguros', 'Siniestralidad', div(t.siniestros, pos(t.primas)), '%', 'Siniestros netos ÷ Primas ganadas netas',
+        [['Siniestros', M(t.siniestros)], ['Primas ganadas', M(t.primas)]], serieTTM((x) => div(x.siniestros, pos(x.primas))));
+      fin('margen_tecnico', 'Seguros', 'Margen técnico', div(t.res_tecnico, pos(t.primas)), '%', 'Resultado técnico ÷ Primas ganadas netas',
+        [['Resultado técnico', M(t.res_tecnico)], ['Primas ganadas', M(t.primas)]], serieTTM((x) => div(x.res_tecnico, pos(x.primas))));
+      fin('rend_inversiones', 'Seguros', 'Rendimiento de inversiones', div(t.res_inversiones, pos(t.inversiones)), '%', 'Resultado de inversiones (12 meses) ÷ Inversiones financieras',
+        [['Resultado de inversiones', M(t.res_inversiones)], ['Inversiones', M(t.inversiones)]], serieTTM((x) => div(x.res_inversiones, pos(x.inversiones))));
+    }
+    fin('apalancamiento', 'Endeudamiento', 'Activos / Patrimonio', div(t.activos, pos(t.patrimonio)), 'x', 'Activos totales ÷ Patrimonio',
+      [['Activos', M(t.activos)], ['Patrimonio', M(t.patrimonio)]], serieQ((x) => div(x.activos, pos(x.patrimonio))));
+  }
   return { lista: I, base: { lpa, vpa, mc, mcEmpresa, ev, ebitda, ebitdaExt, t, accM, dps } };
 }
 
