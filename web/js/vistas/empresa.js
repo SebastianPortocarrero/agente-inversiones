@@ -291,7 +291,7 @@ export async function empresa(vista, ticker) {
       <dl class="dl2" style="margin-top:14px">
         <dt>Estados financieros</dt><dd>SMV, ${tipoEeff(f.tipo_eeff)}, ${f.trimestres.length} trimestres (${esc(f.trimestres[0].label)} a ${esc(f.trimestres[f.trimestres.length - 1].label)}), en ${me === 'USD' ? 'dólares' : 'soles'}</dd>
         <dt>Precio y dividendos</dt><dd>Bolsa de Valores de Lima</dd>
-        <dt>Acciones consideradas</dt><dd>${num(a.acc_eq / 1e6, 1)} millones${a.clases?.length > 1 ? ' (todas las clases, ponderadas por valor nominal)' : ''}</dd>
+        <dt>Acciones consideradas</dt><dd>${num(a.acc_eq / 1e6, 1)} millones${a.clases?.length > 1 ? ' (todas las clases, ponderadas por valor nominal)' : ''}${a.acc_nota ? ` — ${esc(a.acc_nota)}` : ''}</dd>
         ${cur !== me ? `<dt>Tipo de cambio</dt><dd>S/ ${num(a.fx, 3)} por dólar (implícito en la negociación de la BVL)</dd>` : ''}
       </dl>`;
   }

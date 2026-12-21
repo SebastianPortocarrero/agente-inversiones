@@ -180,7 +180,7 @@ def capitalizacion(clases, fx):
     """Market cap de la EMPRESA en millones de soles: suma de cada clase × su precio.
     Una serie sin cotización propia (p.ej. BACKUAC2) toma el precio de su serie hermana
     (BACKUAC1); si no hay, el precio por sol de valor nominal del resto de clases."""
-    con_datos = [c for c in clases if c["acciones"] and c["nominal"]]
+    con_datos = [dict(c, nominal=c["nominal"] or 1.0) for c in clases if c["acciones"]]   # sin valor nominal: pesan igual
     if not con_datos:
         return None
     por_nominal = [(convertir(c["precio"], c["moneda"], "PEN", fx) / c["nominal"], c["acciones"] * c["nominal"])
@@ -204,12 +204,30 @@ def acciones_equivalentes(clases, nemonico):
     ponderando por valor nominal. Es la base correcta para utilidad y patrimonio POR
     ACCIÓN cuando hay clases con nominal distinto (comunes de S/10 y de inversión de
     S/1 en Backus): cada clase participa en proporción a su valor nominal — coincide
-    con la utilidad por acción que la propia empresa reporta a SMV."""
-    propia = next((c for c in clases if c["nemonico"] == nemonico), None)
-    if not propia or not propia["nominal"] or not propia["acciones"]:
+    con la utilidad por acción que la propia empresa reporta a SMV.
+    Si la empresa no tiene valor nominal (InRetail), todas las acciones pesan igual."""
+    con_acciones = [c for c in clases if c["acciones"]]
+    propia = next((c for c in con_acciones if c["nemonico"] == nemonico), None)
+    if not propia:
         return None
-    total_nominal = sum(c["acciones"] * c["nominal"] for c in clases if c["acciones"] and c["nominal"])
-    return total_nominal / propia["nominal"]
+    if not all(c["nominal"] for c in con_acciones):
+        return sum(c["acciones"] for c in con_acciones)
+    return sum(c["acciones"] * c["nominal"] for c in con_acciones) / propia["nominal"]
+
+
+def factor_no_listadas(clases, base):
+    """Empresas que solo inscriben en la BVL sus acciones de INVERSIÓN (Minsur): las
+    acciones comunes existen pero no cotizan, así que la bolsa muestra solo una parte del
+    capital. El balance de SMV separa "Capital emitido" (comunes) de "Acciones de
+    inversión"; el factor lleva lo listado al total: (capital + inversión) ÷ inversión."""
+    listadas = [c for c in clases if c["acciones"]]
+    if not base or not base["trimestres"] or not listadas:
+        return 1.0
+    if not all(re.search(r"I\d$", c["nemonico"]) for c in listadas):
+        return 1.0
+    d = base["trimestres"][-1]["datos"]
+    capital, inversion = d.get("capital") or 0, d.get("acciones_inversion") or 0
+    return (capital + inversion) / inversion if capital > 0 and inversion > 0 else 1.0
 
 
 def dps_12m(dividendos, cur, fx):
@@ -334,7 +352,14 @@ def construir_completo(args):
             print(f"  ⚠ ficha {e['companyName']}: {err}")
             ficha = {}
         clases = clases_de(ficha, set(e["stock"]), cots)
+        # Los EEFF son de la EMPRESA: todas sus clases de acciones (comunes, de inversión,
+        # series A/B) comparten la cobertura SMV, cada una con su propia base por acción.
+        ticker_base = next((t for t in e["stock"] if t in cobertura), None)
+        base = fundamentos.cargar(ticker_base) if ticker_base else None
+        factor = factor_no_listadas(clases, base)
         mc_pen = capitalizacion(clases, fx)
+        if mc_pen is not None:
+            mc_pen *= factor     # las comunes no listadas se valoran en proporción a su nominal
         por_valor = {v.get("nemonico"): v for v in ficha.get("listValue") or []}
         perfil = {
             "descripcion": (ficha.get("esActDescription") or "").strip(),
@@ -361,6 +386,8 @@ def construir_completo(args):
             divs = dividendos_de(por_valor.get(nem) or {})
             dps, n_div = dps_12m(divs, cur, fx)
             acc_eq = acciones_equivalentes(clases, nem)
+            if acc_eq:
+                acc_eq *= factor
             ref = referencia_tv(tv.get(nem), fx)
 
             fila = {"t": nem, "n": (cot.get("shortName") or "").strip() or nombre_corto(e["companyName"]),
@@ -372,15 +399,13 @@ def construir_completo(args):
                        "sector": fila["sec"], "moneda": cur, "rpj": rpj, "codigo_bvl": e["companyCode"],
                        "isin": (por_valor.get(nem) or {}).get("isin"),
                        "perfil": perfil, "clases": clases, "acc_eq": acc_eq, "mc_pen": r(mc_pen, 2),
+                       "acc_nota": ("La empresa solo lista en la BVL sus acciones de inversión; las comunes no "
+                                    "cotizan y se incorporan según el capital del balance de SMV "
+                                    f"(factor {factor:.2f})." if factor != 1.0 else None),
                        "precio": precio, "resumen_precio": res_h, "hist": hist, "dividendos": divs,
                        "dps12": r(dps, 6), "ref": ref, "fx": fx, "generado": HOY.isoformat()}
 
-            # Los EEFF son de la EMPRESA: todas sus clases de acciones (comunes, de
-            # inversión, series A/B) comparten la cobertura SMV, cada una con su propia
-            # base por acción según su valor nominal.
-            ticker_base = next((t for t in e["stock"] if t in cobertura), None)
-            base = fundamentos.cargar(ticker_base) if ticker_base else None
-            if base and base["trimestres"] and acc_eq:
+            if base and base["trimestres"] and acc_eq and fila["p"]:
                 series = fundamentos.construir(base)
                 ib = fundamentos.indicadores_base(series)
                 mon_e = series["moneda"]

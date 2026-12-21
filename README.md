@@ -33,8 +33,9 @@ abierta, y los múltiplos (P/U, P/VL, dividend yield…) se recalculan al instan
 Niveles de cobertura de cada acción:
 
 - **EEFF SMV** — indicadores propios desde estados financieros oficiales, con historia.
-  Hoy 8 empresas (13 acciones contando sus clases): Alicorp, Backus, Cementos Pacasmayo,
-  Cerro Verde, Ferreycorp, Luz del Sur, Cervecería San Juan y UNACEM.
+  Hoy 14 empresas (22 acciones contando sus clases): Alicorp, Backus, Buenaventura,
+  Cementos Pacasmayo, Cerro Verde, Engie Energía Perú, Ferreycorp, InRetail, Luz del Sur,
+  Minsur, Nexa Resources Perú, Cervecería San Juan, UNACEM y Volcan.
 - **Referencia** — precio y dividendos de la BVL + indicadores externos sin verificar.
 - **Solo precio** — precio y dividendos de la BVL.
 

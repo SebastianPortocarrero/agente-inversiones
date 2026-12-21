@@ -24,6 +24,11 @@
   "tipo": "Individual",
   "moneda": "USD"
  },
+ "ENGIEC1": {
+  "empresa_smv": "ENGIE ENERGIA PERU",
+  "tipo": "Individual",
+  "moneda": "USD"
+ },
  "FERREYC1": {
   "empresa_smv": "FERREYCORP S.A.A.",
   "tipo": "Consolidada",
@@ -41,6 +46,11 @@
  },
  "MINSURI1": {
   "empresa_smv": "MINSUR",
+  "tipo": "Consolidada",
+  "moneda": "USD"
+ },
+ "NEXAPEC1": {
+  "empresa_smv": "NEXA RESOURCES PERU",
   "tipo": "Consolidada",
   "moneda": "USD"
  },
