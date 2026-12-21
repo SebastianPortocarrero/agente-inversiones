@@ -266,8 +266,10 @@ def _suma(seccion, patron, col=2):
 
 
 def _primera(seccion, patron, col=2):
+    """Primera fila con valor distinto de cero (el formato detallado repite la etiqueta como
+    título de grupo, en cero, antes de la fila con el total)."""
     for lab, f in seccion.filas:
-        if re.search(patron, lab) and len(f) > col:
+        if re.search(patron, lab) and len(f) > col and _num(f[col]):
             return _num(f[col]) / MILES_A_MILLONES
     return 0.0
 
@@ -283,7 +285,9 @@ def _datos_financiera(B, R, F, tipo):
               reservas técnicas, inversiones financieras
     En un banco el interés ES el negocio: no hay "deuda financiera" en el sentido industrial
     y los indicadores de endeudamiento y de EBITDA no aplican (el sitio no los muestra)."""
-    patrimonio = B.val("Total Patrimonio")
+    # Hay dos formatos SBS: el resumido (estados consolidados) y el detallado (estados
+    # individuales: "TOTAL DEL ACTIVO", "CARTERA DE CREDITOS", "DISPONIBLE"...).
+    patrimonio = _primera(B, r"^total (del )?patrimonio$")
     utilidad = R.primero(["Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio"])
     f_ctrl = None
     for etiqueta in ("Resultado Neto del Ejercicio", "Ganancia (Pérdida) Neta del Ejercicio"):
@@ -293,21 +297,21 @@ def _datos_financiera(B, R, F, tipo):
     utilidad_ctrl = (_num(f_ctrl[2]) / MILES_A_MILLONES) if f_ctrl is not None else utilidad
 
     # flujo de efectivo (acumulado del año)
-    fco = _primera(F, r"^(flujos? de )?efectivo y equivalentes? de efectivo.{0,25}actividades de operacion")
-    fci = _primera(F, r"^(flujos? de )?efectivo y equivalentes? de efectivo.{0,25}actividades de inversion")
-    fcfin = _primera(F, r"^(flujos? de )?efectivo y equivalentes? de efectivo.{0,25}actividades de financiamiento")
-    capex = abs(_suma(F, r"^compra de (inmuebles|activos intangibles|intangibles)"))
+    fco = _primera(F, r"^(flujos? de )?efectivo.{0,45}actividades de operacion")
+    fci = _primera(F, r"^(flujos? de )?efectivo.{0,45}actividades de inversion")
+    fcfin = _primera(F, r"^(flujos? de )?efectivo.{0,45}actividades de financiamiento")
+    capex = abs(_suma(F, r"^(compra de (inmuebles|activos intangibles|intangibles)|salida por compras? de (intangibles|inmuebles))"))
     dya = abs(_primera(F, r"depreciacion y amortizacion"))
 
     datos = {
-        "caja": B.primero(["Disponibles", "Disponible"]),
+        "caja": _primera(B, r"^disponibles?$"),
         "cxc": 0.0, "inventarios": 0.0, "ppe": B.primero(["Inmuebles, mobiliario y equipo (neto)"]),
         "intangibles": _suma(B, r"^activos intangibles") + _suma(B, r"^plusvalia$"),
         "activo_corriente": B.val("Total Activo Corriente"),
-        "activos_totales": B.primero(["TOTAL ACTIVO", "TOTAL PASIVO Y PATRIMONIO"]),
+        "activos_totales": _primera(B, r"^total (del )?activo$") or _primera(B, r"^total (del )?pasivo y patrimonio$"),
         "deuda_fin_corriente": 0.0, "deuda_fin_no_corriente": 0.0, "cxp": 0.0,
         "pasivo_corriente": B.val("Total Pasivo Corriente"),
-        "total_pasivos": B.val("Total Pasivo"),
+        "total_pasivos": _primera(B, r"^total (del )?pasivo$"),
         "capital": B.primero(["Capital social"]),
         "acciones_inversion": B.primero(["Acciones de inversión"]),
         "acciones_propias": 0.0,
@@ -315,22 +319,24 @@ def _datos_financiera(B, R, F, tipo):
         "minoritarios": B.val("Participaciones No Controladoras"),
         "patrimonio": patrimonio,
         "uai_q": _primera(R, r"^resultado (del ejercicio )?antes de impuesto"),
-        "impuesto_q": _primera(R, r"^(gasto|ingreso|\(gasto\)).{0,14}impuesto|^impuesto a las ganancias"),
+        "impuesto_q": _primera(R, r"^(gasto|ingreso|\(gasto\)).{0,14}impuesto|^impuesto a las ganancias|^impuesto a la renta"),
         "utilidad_q": utilidad, "utilidad_ctrl_q": utilidad_ctrl,
-        "eps_q": R.primero(["Ganancias (Pérdida) Básica por Acción Común"], escala=False),
+        "eps_q": R.primero(["Ganancias (Pérdida) Básica por Acción Común", "Utilidad (pérdida) básica por acción"], escala=False),
         "eps_inv_q": R.primero(["Ganancias (Pérdida) Básica por Acción de Inversión"], escala=False),
         "ing_financieros_q": 0.0, "gas_financieros_q": 0.0, "dif_cambio_q": 0.0,
         "gastos_ventas_q": 0.0, "otros_ing_op_q": 0.0, "otros_gas_op_q": 0.0, "otras_ganancias_q": 0.0,
         "ebit_q": R.primero(["RESULTADO DE OPERACIÓN"]),
-        "gastos_admin_q": abs(_primera(R, r"^gastos de administracion")),
+        "gastos_admin_q": abs(_primera(R, r"^gastos de administracion")
+                              or _suma(R, r"^(gastos de personal|gastos por servicios recibidos de terceros|impuestos y contribuciones)")),
         "fco_ytd": fco, "capex_ytd": capex, "fci_ytd": fci, "fcf_fin_ytd": fcfin,
         "dividendos_pagados_ytd": abs(_primera(F, r"^dividendos pagados")),
         "dya_ytd": dya, "es_financiera": True, "tipo_financiera": tipo,
     }
     if tipo == "banco":
-        intereses = _primera(R, r"^ingresos? por intereses")
-        gasto_int = abs(_primera(R, r"^gastos? por intereses"))
-        comisiones = _primera(R, r"^comisiones")
+        intereses = _primera(R, r"^(total )?ingresos? por intereses")
+        gasto_int = abs(_primera(R, r"^(total )?gastos? por intereses"))
+        comisiones = (_primera(R, r"^comisiones")
+                      or _primera(R, r"^ingresos por servicios financieros") - abs(_primera(R, r"^gastos por servicios financieros")))
         rof = _primera(R, r"^resultados? por operaciones financieras")
         vigente = _suma(B, r"^cartera de creditos vigentes")
         refinanciada = _suma(B, r"^cartera de creditos (refinanciados|reestructurados)")
@@ -342,9 +348,9 @@ def _datos_financiera(B, R, F, tipo):
             "costo_ventas_q": gasto_int,
             "intereses_q": intereses, "gasto_intereses_q": gasto_int,
             "margen_fin_q": intereses - gasto_int,
-            "provisiones_q": abs(_primera(R, r"^provision(es)? para (creditos|incobrabilidad)")),
+            "provisiones_q": abs(_primera(R, r"^(\(-\) )?provision(es)? para (creditos|incobrabilidad de creditos)")),
             "comisiones_q": comisiones, "rof_q": rof,
-            "creditos": _suma(B, r"^cartera de creditos \(neto\)"),
+            "creditos": _suma(B, r"^cartera de creditos( \(neto\))?$"),
             "cartera_bruta": vigente + refinanciada + vencida + judicial,
             "cartera_atrasada": vencida + judicial,
             "depositos": _suma(B, r"^obligaciones con el publico") + _suma(B, r"^depositos de empresas del sistema financiero"),
