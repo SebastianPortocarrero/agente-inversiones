@@ -9,6 +9,11 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "ALFINAC1": {
+  "empresa_smv": "ALFIN BANCO",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "ALICORC1": {
   "empresa_smv": "ALICORP S.A.A.",
   "tipo": "Consolidada",
@@ -47,6 +52,11 @@
  "BBVAC1": {
   "empresa_smv": "BANCO BBVA PERU",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "BPICHC1": {
+  "empresa_smv": "BANCO PICHINCHA",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "BROCALC1": {
@@ -89,6 +99,11 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "CRANDEC1": {
+  "empresa_smv": "CAJA RURAL DE AHORRO Y CREDITO LOS ANDES",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "CREDITC1": {
   "empresa_smv": "BANCO DE CREDITO DEL PERU",
   "tipo": "Consolidada",
@@ -129,6 +144,11 @@
   "tipo": "Consolidada",
   "moneda": "USD"
  },
+ "FCONFIC1": {
+  "empresa_smv": "FINANCIERA CONFIANZA",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "FERREYC1": {
   "empresa_smv": "FERREYCORP S.A.A.",
   "tipo": "Consolidada",
@@ -136,6 +156,11 @@
  },
  "FILAMEI1": {
   "empresa_smv": "FILAMENTOS INDUSTRIALES",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "FPROEMC1": {
+  "empresa_smv": "FINANCIERA PROEMPRESA",
   "tipo": "Individual",
   "moneda": "PEN"
  },
@@ -159,9 +184,19 @@
   "tipo": "Consolidada",
   "moneda": "USD"
  },
+ "INFIXPC1": {
+  "empresa_smv": "INFINANCE XP",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "INRETC1": {
   "empresa_smv": "INRETAIL PERU CORP",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "INTERBC1": {
+  "empresa_smv": "BANCO INTERNACIONAL DEL PERU",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "INTPEBC1": {
@@ -202,6 +237,11 @@
  "MAPFSGC1": {
   "empresa_smv": "MAPFRE PERU COMPAÑIA DE SEGUROS",
   "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "MIBANC1": {
+  "empresa_smv": "MIBANCO",
+  "tipo": "Individual",
   "moneda": "PEN"
  },
  "MICHEI1": {
