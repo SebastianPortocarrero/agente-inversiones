@@ -6,7 +6,8 @@ Agrega una empresa a la cobertura completa (EEFF de SMV) y descarga su historia.
 
   nemónico       el de la acción principal en la BVL
   razón social   EXACTA como aparece en el portal de SMV (si no coincide, no la encuentra)
-  --tipo         Consolidada (por defecto) o Individual si no tiene subsidiarias
+  --tipo         auto (por defecto): prueba primero los estados Consolidados y, si la empresa
+                 no los presenta (no tiene subsidiarias), usa los Individuales
   --moneda       moneda en que la empresa presenta sus EEFF: PEN, USD o auto (por defecto).
                  "auto" la deduce comparando las ventas de 12 meses leídas de SMV con las
                  que publica la referencia externa: si cuadran 1 a 1 es la misma moneda,
@@ -54,20 +55,45 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ticker")
     ap.add_argument("empresa")
-    ap.add_argument("--tipo", default="Consolidada", choices=["Consolidada", "Individual"])
+    ap.add_argument("--tipo", default="auto", choices=["auto", "Consolidada", "Individual"])
     ap.add_argument("--moneda", default="auto", choices=["PEN", "USD", "auto"])
     ap.add_argument("--anios", type=int, default=5)
     args = ap.parse_args()
 
     ticker = args.ticker.upper()
     cobertura = cargar_cobertura()
-    meta = cobertura.get(ticker) or {"empresa_smv": args.empresa, "tipo": args.tipo,
+    meta = cobertura.get(ticker) or {"empresa_smv": args.empresa,
+                                     "tipo": "Consolidada" if args.tipo == "auto" else args.tipo,
                                      "moneda": "PEN" if args.moneda == "auto" else args.moneda}
+    hoy = datetime.date.today()
+    if ticker not in cobertura and args.tipo == "auto":
+        # ¿Presenta estados consolidados? Se prueba con los dos trimestres cerrados más recientes.
+        anio, tri = hoy.year, (hoy.month - 1) // 3 + 1
+        recientes = []
+        while len(recientes) < 2:
+            tri -= 1
+            if tri == 0:
+                anio, tri = anio - 1, 4
+            if fin_de(anio, tri) < hoy:
+                recientes.append((anio, tri))
+        hallado = None
+        for tipo in ("Consolidada", "Individual"):
+            for anio, tri in recientes:
+                print(f"  ? probando EEFF {tipo.lower()} {tri}T{anio}")
+                if descargar(ticker, {**meta, "tipo": tipo}, anio, tri, intentos=1):
+                    hallado = tipo
+                    break
+            if hallado:
+                break
+        if not hallado:
+            raise SystemExit(f"SMV no devolvió estados financieros de «{args.empresa}» (ni consolidados ni "
+                             "individuales): revisa el nombre tal como aparece en smv.gob.pe.")
+        meta["tipo"] = hallado
+        print(f"  tipo de EEFF: {hallado}")
     cobertura[ticker] = meta
     with open(config.COBERTURA, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(cobertura.items())), f, ensure_ascii=False, indent=1)
 
-    hoy = datetime.date.today()
     anio, tri = hoy.year, (hoy.month - 1) // 3 + 1
     periodos = []
     while len(periodos) < args.anios * 4:

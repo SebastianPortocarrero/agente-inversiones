@@ -55,11 +55,12 @@ POR_DEFECTO = list(EMPRESAS)
 EQUIVALENCIAS = [
     ("pl", "P/L", False), ("pvp", "P/VP", False), ("psr", "P/Receita (PSR)", False),
     ("ev_ebitda", "EV/Ebitda", False), ("ev_ebit", "EV/Ebit", False), ("p_ebit", "P/Ebit", False),
-    ("p_activos", "P/Ativo", False), ("lpa", "LPA", False), ("vpa", "VPA", False),
+    ("p_activos", "P/Ativo", False), ("p_ebitda", "P/Ebitda", False), ("p_capgiro", "P/Cap.Giro", False),
+    ("p_acn", "P/Ativo Circ. Liq.", False), ("lpa", "LPA", False), ("vpa", "VPA", False),
     ("dy", "Dividend Yield", True), ("payout", "Payout", True),
     ("m_bruto", "Margem Bruta", True), ("m_ebitda", "Margem Ebtida", True), ("m_ebit", "Margem Ebit", True),
     ("m_neto", "Margem Líquida", True), ("rot_activos", "Giro Ativos", False),
-    ("roe", "ROE", True), ("roa", "ROA", True), ("roic", "ROIC", True),
+    ("roe", "ROE", True), ("roa", "ROA", True), ("roic", "ROIC", True), ("roce", "ROCE", True),
     ("liq", "Liquidez Corrente", False), ("dn_ebitda", "Dívida Líquida / Ebitda", False),
     ("dn_ebit", "Dívida Líquida / Ebit", False), ("db_pat", "Dívida Bruta / Patrimônio", False),
     ("pat_act", "Patrimônio / Ativos", False), ("pas_act", "Passivos / Ativos", False),
@@ -347,6 +348,14 @@ def serie_anual(cia, dfps, desde):
     return [por_anio[a] for a in sorted(por_anio)]
 
 
+# Indicadores en los que Quipu usa A PROPÓSITO otra definición que Investidor10 (se
+# muestran en la comparación, pero no cuentan como acierto ni como error).
+DEFINICION_PROPIA = {
+    "p_acn": ("Investidor10 resta al activo corriente el «passivo total» de la cuenta 2 del balance, que "
+              "incluye el patrimonio; Quipu resta solo los pasivos, que es el criterio original de Graham."),
+}
+
+
 def comparar(propios, ref):
     filas = []
     for clave, nombre, es_pct in EQUIVALENCIAS:
@@ -364,6 +373,8 @@ def comparar(propios, ref):
             rel = dif / abs(suyo) if suyo else (0 if dif <= holgura else 1)
             fila["dif"] = round(rel, 4)
             fila["estado"] = "ok" if (rel <= 0.02 or dif <= holgura) else ("cerca" if rel <= 0.06 else "difiere")
+            if clave in DEFINICION_PROPIA and fila["estado"] != "ok":
+                fila["estado"] = "def"
         filas.append(fila)
     return filas
 
@@ -412,7 +423,7 @@ def main():
             print(f"  ✗ {t}: no se pudo leer Investidor10 ({e})")
             continue
         filas = comparar(calculados[t], ref["indicadores"])
-        n = {k: sum(1 for f in filas if f["estado"] == k) for k in ("ok", "cerca", "difiere", "nd")}
+        n = {k: sum(1 for f in filas if f["estado"] == k) for k in ("ok", "cerca", "difiere", "nd", "def")}
         tt = ficha["fund"]["ttm"][-1]
         resultado.append({
             "ticker": t, "empresa": ficha["empresa"], "url_i10": ref["url"],
@@ -429,16 +440,16 @@ def main():
         print(f"  {'Indicador':28s} {'Quipu':>10s} {'Investidor10':>13s} {'dif':>7s}")
         for f in filas:
             fmt = (lambda v: "N/D" if v is None else (f"{v * 100:.2f}%" if f["pct"] else f"{v:.2f}"))
-            marca = {"ok": "✓", "cerca": "≈", "difiere": "✕", "nd": "·"}[f["estado"]]
+            marca = {"ok": "✓", "cerca": "≈", "difiere": "✕", "nd": "·", "def": "≠ definición propia"}[f["estado"]]
             print(f"  {f['nombre_i10']:28s} {fmt(f['quipu']):>10s} {fmt(f['i10']):>13s} "
                   f"{(str(round(f['dif'] * 100, 1)) + '%') if 'dif' in f else '':>7s} {marca}")
         print(f"  → coinciden {n['ok']} · cercanos {n['cerca']} · difieren {n['difiere']} · sin dato {n['nd']}")
 
-    tot = {k: sum(r["resumen"][k] for r in resultado) for k in ("ok", "cerca", "difiere", "nd")}
+    tot = {k: sum(r["resumen"][k] for r in resultado) for k in ("ok", "cerca", "difiere", "nd", "def")}
     comparables = tot["ok"] + tot["cerca"] + tot["difiere"]
     salida = {"generado": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
               "total": tot, "comparables": comparables, "empresas": resultado,
-              "tolerancias": {"ok": 0.02, "cerca": 0.06}}
+              "tolerancias": {"ok": 0.02, "cerca": 0.06}, "definicion_propia": DEFINICION_PROPIA}
     os.makedirs(config.WEB_DATA, exist_ok=True)
     with open(os.path.join(config.WEB_DATA, "validacion.json"), "w", encoding="utf-8") as f:
         json.dump(salida, f, ensure_ascii=False, separators=(",", ":"))

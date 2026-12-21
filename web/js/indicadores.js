@@ -17,6 +17,10 @@ const TEXTOS = {
   ev_ebit: ['Valor total de la empresa frente a su utilidad operativa.', 'Sirve para comparar empresas con distinto nivel de deuda.'],
   p_ebit: ['Capitalización frente a la utilidad operativa.', 'Se lee junto con EV/EBIT: si difieren mucho, la deuda pesa.'],
   p_activos: ['Capitalización frente al total de activos.', 'Referencia de cuánto valora el mercado la base de activos.'],
+  p_ebitda: ['Precio de la acción frente a la generación operativa de caja por acción.', 'Como el P/U, pero antes de intereses, impuestos, depreciación y amortización.'],
+  p_capgiro: ['Cuánto se paga por cada sol de capital de trabajo (activo corriente menos pasivo corriente).', 'Negativo significa que el pasivo corriente supera al activo corriente: el indicador pierde lectura.'],
+  p_acn: ['Cuánto se paga por cada sol de activo corriente que queda después de restar TODOS los pasivos (criterio de Graham).', 'Casi siempre es negativo; un valor positivo y bajo es poco común y señala una empresa valorada por debajo de sus activos líquidos netos.'],
+  roce: ['Retorno operativo sobre el capital empleado: activos totales menos pasivo corriente.', 'Más de 15%: alto. Se compara con el costo de financiarse a largo plazo.'],
   p_fcl: ['Cuántos años de flujo de caja libre actual se pagan.', 'Menos de 20 suele considerarse razonable; un flujo libre negativo deja el indicador sin lectura.'],
   dy: ['Dividendos en efectivo de los últimos 12 meses frente al precio actual.', 'Compárese con la tasa de un depósito o bono soberano local. Un rendimiento muy alto puede deberse a un dividendo extraordinario.'],
   payout: ['Qué parte de la utilidad se repartió como dividendo.', 'Más de 100% significa que se repartió más de lo ganado en el periodo (reservas o utilidad deprimida).'],
@@ -122,8 +126,19 @@ function conSmv(a, p) {
     [['Valor empresa (EV)', M(ev)], ['Utilidad operativa', M(t.ebit)]], null);
   add('p_ebit', 'Valuación', 'P/EBIT', div(mc, pos(t.ebit)), 'x', 'Precio × acciones ÷ Utilidad operativa',
     [['Precio × acciones', M(mc)], ['Utilidad operativa', M(t.ebit)]], null);
+  add('p_ebitda', 'Valuación', 'P/EBITDA', div(mc, pos(ebitda)), 'x', 'Precio × acciones ÷ EBITDA (12 meses)',
+    [['Precio × acciones', M(mc)], ['EBITDA', M(ebitda)]], null, { nota: notaEbitda, externo: ebitdaExt });
   add('p_activos', 'Valuación', 'P/Activos', div(mc, t.activos), 'x', 'Precio × acciones ÷ Activos totales',
     [['Precio × acciones', M(mc)], ['Activos', M(t.activos)]], null);
+  if (!financiera) {
+    const capGiro = t.act_corr - t.pas_corr, acn = t.act_corr - t.pasivos;
+    add('p_capgiro', 'Valuación', 'P/Capital de trabajo', capGiro ? div(mc, capGiro) : null, 'x', 'Precio × acciones ÷ (Activo corriente − Pasivo corriente)',
+      [['Precio × acciones', M(mc)], ['Activo corriente', M(t.act_corr)], ['Pasivo corriente', M(t.pas_corr)]], serieQ((x) => x.act_corr - x.pas_corr),
+      { serieFmt: 'M', serieNombre: 'Capital de trabajo', nota: capGiro < 0 ? 'Negativo: el pasivo corriente supera al activo corriente.' : '' });
+    add('p_acn', 'Valuación', 'P/Activo corriente neto', acn ? div(mc, acn) : null, 'x', 'Precio × acciones ÷ (Activo corriente − Pasivos totales)',
+      [['Precio × acciones', M(mc)], ['Activo corriente', M(t.act_corr)], ['Pasivos totales', M(t.pasivos)]], null,
+      { nota: acn < 0 ? 'Negativo: los pasivos totales superan al activo corriente (lo habitual).' : '' });
+  }
   add('p_fcl', 'Valuación', 'P/Flujo libre', div(mc, pos(t.fcl)), 'x', 'Precio × acciones ÷ (Flujo operativo − Inversión en activos)',
     [['Precio × acciones', M(mc)], ['Flujo de caja libre', M(t.fcl)], ['Flujo operativo', M(t.fco)], ['Inversión (capex)', M(t.capex)]],
     serieTTM((x) => x.fcl), { serieFmt: 'M', serieNombre: 'Flujo de caja libre (12 meses)', nota: vacio(t.fcl) ? 'N/D: falta un trimestre para discretizar el flujo acumulado.' : (t.fcl <= 0 ? 'N/D: el flujo de caja libre de 12 meses es negativo.' : '') });
@@ -140,6 +155,9 @@ function conSmv(a, p) {
   add('roic', 'Rentabilidad', 'ROIC', div(nopat(t), pos(capital(t))), '%', '(Utilidad operativa − Impuesto a la renta) ÷ (Patrimonio + Deuda financiera)',
     [['Utilidad operativa', M(t.ebit)], ['Impuesto a la renta', M(t.impuesto)], ['Patrimonio', M(t.patrimonio_ctrl)], ['Deuda financiera', M(t.deuda)]],
     serieTTM((x) => div(nopat(x), pos(capital(x)))), { nota: 'Después de impuestos; patrimonio atribuible a la controladora.' });
+  const empleado = (x) => x.activos - x.pas_corr;
+  add('roce', 'Rentabilidad', 'ROCE', div(t.ebit, pos(empleado(t))), '%', 'Utilidad operativa ÷ (Activos totales − Pasivo corriente)',
+    [['Utilidad operativa', M(t.ebit)], ['Activos', M(t.activos)], ['Pasivo corriente', M(t.pas_corr)]], serieTTM((x) => div(x.ebit, pos(empleado(x)))));
   if (!financiera) {
     add('m_bruto', 'Rentabilidad', 'Margen bruto', div(t.bruta, pos(t.ingresos)), '%', '(Ingresos − Costo de ventas) ÷ Ingresos',
       [['Utilidad bruta', M(t.bruta)], ['Ingresos', M(t.ingresos)]], serieTTM((x) => div(x.bruta, pos(x.ingresos))));

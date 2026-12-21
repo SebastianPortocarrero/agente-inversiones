@@ -2,12 +2,13 @@
 // Los datos los genera `python3 -m pipeline.validar_br`.
 import { esc, num, pct, fecha, vacio } from '../formato.js';
 
-const EST = { ok: ['ok', '✓ Coincide'], cerca: ['cerca', '≈ Cercano'], difiere: ['difiere', '✕ Difiere'], nd: ['nd', '— Sin dato'] };
+const EST = { ok: ['ok', '✓ Coincide'], cerca: ['cerca', '≈ Cercano'], difiere: ['difiere', '✕ Difiere'], nd: ['nd', '— Sin dato'], def: ['nd', '≠ Definición propia'] };
 const NOMBRES = {
   pl: 'P/U', pvp: 'P/VL', psr: 'P/Ventas', ev_ebitda: 'EV/EBITDA', ev_ebit: 'EV/EBIT', p_ebit: 'P/EBIT', p_activos: 'P/Activos',
   lpa: 'Utilidad por acción', vpa: 'Valor en libros por acción', dy: 'Dividend yield', payout: 'Payout', m_bruto: 'Margen bruto',
   m_ebitda: 'Margen EBITDA', m_ebit: 'Margen EBIT', m_neto: 'Margen neto', rot_activos: 'Rotación de activos', roe: 'ROE', roa: 'ROA',
   roic: 'ROIC', liq: 'Liquidez corriente', dn_ebitda: 'Deuda neta/EBITDA', dn_ebit: 'Deuda neta/EBIT', db_pat: 'Deuda bruta/Patrimonio',
+  p_ebitda: 'P/EBITDA', p_capgiro: 'P/Capital de trabajo', p_acn: 'P/Activo corriente neto', roce: 'ROCE',
   pat_act: 'Patrimonio/Activos', pas_act: 'Pasivos/Activos', cagr_ing: 'CAGR ingresos 5 años', cagr_util: 'CAGR utilidad 5 años',
 };
 
@@ -28,10 +29,12 @@ export async function validacion(vista) {
   const porInd = new Map();
   for (const e of v.empresas) for (const f of e.filas) {
     const a = porInd.get(f.clave) || { ok: 0, otros: 0 };
+    if (f.estado === 'def') continue;
     if (f.estado === 'ok') a.ok += 1; else if (f.estado !== 'nd') a.otros += 1;
     porInd.set(f.clave, a);
   }
   const perfectos = [...porInd].filter(([, a]) => a.otros === 0 && a.ok > 0).length;
+  const conDatos = [...porInd].filter(([, a]) => a.ok + a.otros > 0).length;
 
   vista.innerHTML = `
   <div class="miga"><a href="#/metodologia">Metodología</a> › Validación</div>
@@ -42,7 +45,7 @@ export async function validacion(vista) {
     <div class="tarjeta cifra"><div class="l">Indicadores que coinciden</div><div class="v">${t.ok} de ${comp}</div><div class="n">${pct(t.ok / comp, 0)} · diferencia de hasta 2%</div></div>
     <div class="tarjeta cifra"><div class="l">Cercanos</div><div class="v">${t.cerca}</div><div class="n">diferencia de 2% a 6%</div></div>
     <div class="tarjeta cifra"><div class="l">Difieren</div><div class="v">${t.difiere}</div><div class="n">más de 6% · explicados abajo</div></div>
-    <div class="tarjeta cifra"><div class="l">Indicadores sin ninguna diferencia</div><div class="v">${perfectos} de ${porInd.size}</div><div class="n">en todas las empresas probadas</div></div>
+    <div class="tarjeta cifra"><div class="l">Indicadores sin ninguna diferencia</div><div class="v">${perfectos} de ${conDatos}</div><div class="n">en todas las empresas probadas</div></div>
   </div>
 
   <section class="seccion">
@@ -60,6 +63,7 @@ export async function validacion(vista) {
   <section class="seccion prosa" style="max-width:860px">
     <h2 style="margin-top:0">Qué explica las diferencias</h2>
     <ul>
+      <li><strong>P/Activo corriente neto.</strong> Aquí Quipu usa a propósito otra definición y por eso no se cuenta: Investidor10 resta al activo corriente el «passivo total» del balance, que incluye el patrimonio; Quipu resta solo los pasivos, que es el criterio original de Graham.</li>
       <li><strong>Payout.</strong> Quipu divide los dividendos de los últimos 12 meses entre la utilidad de los últimos 12 meses. Investidor10 no publica su fórmula y sus valores corresponden a otro periodo; el dividend yield, en cambio, coincide.</li>
       <li><strong>ROIC.</strong> Coincide salvo en empresas con resultados financieros muy grandes frente a su utilidad operativa (Suzano), donde el impuesto del periodo distorsiona el cálculo.</li>
       <li><strong>Precio.</strong> Cuando el precio usado difiere unos centavos del que mostraba Investidor10 al momento de la consulta, todos los múltiplos de precio se mueven en la misma proporción.</li>

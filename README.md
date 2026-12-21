@@ -15,7 +15,7 @@ está repartida entre varias fuentes; este proyecto las reúne y las mantiene al
 |---|---|
 | **Inicio** | Índices, rankings (dividend yield, P/U, ROE, liquidez), movimiento de la rueda y balances recién presentados |
 | **Acciones** | Listado de todo el mercado, ordenable y filtrable por sector, cobertura y liquidez |
-| **Ficha de empresa** | Cotización histórica, ~35 indicadores (cada uno con fórmula, datos usados, historia y cómo leerlo), resultados, márgenes, flujo de caja, deuda, dividendos, estados financieros trimestrales/anuales, pares del sector, directorio y hechos de importancia |
+| **Ficha de empresa** | Cotización histórica, 39 indicadores (los 31 de Investidor10 y 8 más) (cada uno con fórmula, datos usados, historia y cómo leerlo), resultados, márgenes, flujo de caja, deuda, dividendos, estados financieros trimestrales/anuales, pares del sector, directorio y hechos de importancia |
 | **Comparar** | Hasta 4 acciones lado a lado, con precio en base 100 |
 | **Metodología** | Fuentes, fórmulas, niveles de cobertura y limitaciones |
 
@@ -46,8 +46,8 @@ cubre. `python3 -m pipeline.validar_br` toma los estados financieros de 8 empres
 brasileñas de la CVM (el regulador de Brasil), sus acciones y dividendos de la bolsa
 B3 y el precio de mercado; los pasa por **el mismo código que calcula las fichas
 peruanas** (`web/js/indicadores.js`, ejecutado con Node) y compara cada indicador con
-el que publica Investidor10. Resultado al 21-dic-2026: **205 de 215 indicadores
-coinciden (95%)**; 25 de los 27 indicadores comparables coinciden en todas las
+el que publica Investidor10. Resultado al 21-dic-2026: **229 de 239 indicadores
+coinciden (96%)**; 28 de los 30 indicadores comparables coinciden en todas las
 empresas. Las diferencias restantes son el payout (Investidor10 usa otro periodo) y
 el ROIC de Suzano. El detalle está en la página *Validación* del sitio.
 
@@ -84,7 +84,19 @@ python3 -m pipeline.validar_br            # contrasta el motor con Investidor10 
 scripts/actualizar_local.sh --publicar    # todo lo anterior + commit y push
 ```
 
-### Agregar una empresa a la cobertura completa
+### Agregar empresas desde la web de GitHub (sin terminal)
+
+Pestaña *Actions* → «Agregar empresas» → *Run workflow*, y escribir la lista con el
+formato `NEMONICO=NOMBRE EN SMV`, separadas por punto y coma:
+
+```
+SIDERC1=EMPRESA SIDER; CASAGRC1=CASA GRANDE
+```
+
+Cada empresa se descarga en un servidor aparte (hasta 4 a la vez, unos 20 minutos cada
+una); al terminar el sitio se publica solo con las que pasaron el control de calidad.
+
+### Agregar una empresa desde la terminal
 
 ```bash
 python3 -m pipeline.agregar SIDERC1 "SIDERURGICA DEL PERU"

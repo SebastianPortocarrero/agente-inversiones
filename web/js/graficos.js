@@ -56,10 +56,16 @@ function ejeY(svg, ticks, y, ancho, fmt) {
 }
 
 function etiquetasX(svg, xs, x, alto, fmtX, ancho) {
-  const max = Math.max(2, Math.floor((ancho - M.izq - M.der) / 64));
-  const paso = Math.max(1, Math.ceil(xs.length / max));
-  for (let i = xs.length - 1; i >= 0; i -= paso) {
-    el('text', { x: x(i), y: alto - 6, 'text-anchor': 'middle' }, svg).textContent = fmtX(xs[i], i);
+  // De derecha a izquierda, dejando un mínimo de separación en PÍXELES: en una acción que
+  // se negocia poco las fechas no están repartidas de forma pareja.
+  const largo = Math.max(...xs.slice(-3).map((v, k) => String(fmtX(v, xs.length - 3 + k)).length), 4);
+  const minimo = Math.max(46, largo * 6.6 + 14);
+  let ultimo = Infinity;
+  for (let i = xs.length - 1; i >= 0; i--) {
+    const px = x(i);
+    if (ultimo - px < minimo || px < M.izq - 4) continue;
+    el('text', { x: px, y: alto - 6, 'text-anchor': 'middle' }, svg).textContent = fmtX(xs[i], i);
+    ultimo = px;
   }
 }
 
@@ -78,7 +84,9 @@ export function lineas(lienzo, cfg) {
     let min = Math.min(...todos), max = Math.max(...todos);
     if (cfg.desdeCero) { min = Math.min(0, min); max = Math.max(0, max); }
     const margen = (max - min) * 0.08 || Math.abs(max) * 0.08 || 1;
-    const ticks = marcas(cfg.desdeCero && min === 0 ? 0 : min - margen, max + margen);
+    // con datos que nunca son negativos (un precio), el eje no baja de cero
+    const piso = min >= 0 ? Math.max(0, min - margen) : min - margen;
+    const ticks = marcas(cfg.desdeCero && min === 0 ? 0 : piso, max + margen);
     const y0 = ticks[0], y1 = ticks[ticks.length - 1];
     const y = (v) => M.arr + (alto - M.arr - M.aba) * (1 - (v - y0) / (y1 - y0));
     const n = cfg.xs.length;

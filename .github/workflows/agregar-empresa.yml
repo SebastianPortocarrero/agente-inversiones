@@ -1,22 +1,15 @@
-# Agrega una empresa a la cobertura completa desde la web de GitHub, sin usar la terminal:
-#   pestaña Actions → "Agregar empresa" → Run workflow → escribir nemónico y nombre.
-# Descarga sus estados financieros de SMV, los verifica, reconstruye el sitio y lo publica.
-name: Agregar empresa
+# Agrega una o varias empresas a la cobertura completa desde la web de GitHub, sin terminal:
+#   pestaña Actions → "Agregar empresas" → Run workflow → escribir la lista.
+# Cada empresa se descarga de SMV en un servidor aparte (hasta 4 a la vez); al final se
+# reúnen, se verifican, se reconstruye el sitio y se publica.
+name: Agregar empresas
 
 on:
   workflow_dispatch:
     inputs:
-      ticker:
-        description: "Nemónico en la BVL (ej. SIDERC1)"
+      empresas:
+        description: "NEMONICO=NOMBRE EN SMV, separadas por punto y coma. Ej: SIDERC1=EMPRESA SIDER; CASAGRC1=CASA GRANDE"
         required: true
-      nombre:
-        description: "Nombre de la empresa tal como aparece en SMV, o una parte inequívoca (ej. SIDERURGICA DEL PERU)"
-        required: true
-      tipo:
-        description: "Tipo de estados financieros"
-        type: choice
-        options: [Consolidada, Individual]
-        default: Consolidada
       anios:
         description: "Años de historia a descargar"
         default: "4"
@@ -26,17 +19,38 @@ permissions:
   pages: write
   id-token: write
 
-concurrency:
-  group: actualizar
-  cancel-in-progress: false
-
 jobs:
-  agregar:
+  lista:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    environment:
-      name: github-pages
-      url: ${{ steps.publicar.outputs.page_url }}
+    outputs:
+      matriz: ${{ steps.armar.outputs.matriz }}
+    steps:
+      - id: armar
+        env:
+          EMPRESAS: ${{ inputs.empresas }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          filas = []
+          for parte in os.environ["EMPRESAS"].split(";"):
+              if "=" in parte:
+                  ticker, nombre = parte.split("=", 1)
+                  if ticker.strip() and nombre.strip():
+                      filas.append({"ticker": ticker.strip().upper(), "nombre": nombre.strip()})
+          if not filas:
+              raise SystemExit("Escribe al menos una empresa con el formato NEMONICO=NOMBRE")
+          print("matriz=" + json.dumps({"include": filas}))
+          PY
+
+  descargar:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.lista.outputs.matriz) }}
+    name: ${{ matrix.ticker }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -44,32 +58,61 @@ jobs:
           python-version: "3.11"
           cache: pip
       - run: pip install -r requirements.txt
-
       - name: Descargar estados financieros de SMV
         env:
-          TICKER: ${{ inputs.ticker }}
-          NOMBRE: ${{ inputs.nombre }}
-          TIPO: ${{ inputs.tipo }}
+          TICKER: ${{ matrix.ticker }}
+          NOMBRE: ${{ matrix.nombre }}
           ANIOS: ${{ inputs.anios }}
-        run: python -u -m pipeline.agregar "$TICKER" "$NOMBRE" --tipo "$TIPO" --anios "$ANIOS"
+        run: |
+          python -u -m pipeline.agregar "$TICKER" "$NOMBRE" --anios "$ANIOS"
+          python -m pipeline.altas exportar "$TICKER" "alta/$TICKER"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alta-${{ matrix.ticker }}
+          path: alta/
 
+  publicar:
+    needs: descargar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: actualizar
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: alta-*
+          path: altas
+          merge-multiple: true
+      - name: Reunir las empresas descargadas
+        id: reunir
+        run: python -m pipeline.altas incorporar altas
       - name: Control de calidad de la base
         run: python -m pipeline.verificar
-
       - name: Reconstruir datos del sitio
         run: python -m pipeline.construir
-
       - name: Guardar cambios
         env:
-          TICKER: ${{ inputs.ticker }}
+          NUEVAS: ${{ steps.reunir.outputs.incorporadas }}
         run: |
+          rm -rf altas
           git config user.name "quipu-bot"
           git config user.email "quipu-bot@users.noreply.github.com"
           git add data web/data
-          git diff --cached --quiet || git commit -m "cobertura: se agrega $TICKER"
+          git diff --cached --quiet || git commit -m "cobertura: se agrega $NUEVAS"
           git pull --rebase
           git push
-
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

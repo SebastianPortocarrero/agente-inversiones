@@ -55,7 +55,7 @@ export async function empresa(vista, ticker) {
 
     <section class="seccion" id="indicadores">
       <div class="cab"><h2>Indicadores fundamentales</h2>
-        <span class="sub">${smv ? `Calculados con los EEFF ${tipoEeff(f.tipo_eeff)} de SMV (12 meses a ${esc(f.ttm[f.ttm.length - 1].label)}) y el precio vigente. Toca un indicador para ver su fórmula, sus datos y su historia.` : 'Toca un indicador para ver cómo se calcula y de dónde sale.'}</span></div>
+        <span class="sub">${smv ? `Calculados con los EEFF ${tipoEeff(f.tipo_eeff)} de SMV (12 meses a ${esc(f.ttm[f.ttm.length - 1].label)}) y el precio vigente. Toca un indicador para ver su fórmula, sus datos y su historia.` : 'Indicadores de referencia externos, no calculados por Quipu. Toca uno para ver de dónde sale.'}</span></div>
       <div id="ind"></div>
     </section>
 
@@ -175,10 +175,12 @@ export async function empresa(vista, ticker) {
   if (smv && nuevos.length) {
     avisos.push(`<div class="aviso">${ICONO_AVISO}<div><strong>Hay un balance más reciente.</strong> La empresa presentó a la SMV ${nuevos.map((p) => `el ${esc(p.periodo)} (${fecha(p.presentado)})`).join(' y ')} y todavía no está incorporado: los indicadores de esta página usan datos a ${esc(f.ttm[f.ttm.length - 1].label)}.${nuevos[0].doc ? ` <a href="${esc(nuevos[0].doc)}" target="_blank" rel="noopener">Ver aviso</a>` : ''}</div></div>`);
   }
+  const ejemplo = estado.mercado.find((x) => x.cob === 'smv' && x.sec === a.sector) || estado.mercado.find((x) => x.cob === 'smv');
+  const verEjemplo = ejemplo ? ` Así se ve una ficha completa: <a href="#/accion/${encodeURIComponent(ejemplo.t)}">${esc(ejemplo.n)} (${esc(ejemplo.t)})</a>.` : '';
   if (a.cobertura === 'ref') {
-    avisos.push(`<div class="aviso info">${ICONO_INFO}<div><strong>Indicadores de referencia.</strong> Aún no hemos procesado los estados financieros de SMV de esta empresa: los indicadores marcados <span class="etq">ref</span> vienen de TradingView y no han sido verificados por Quipu. Precio y dividendos sí son de la BVL.</div></div>`);
+    avisos.push(`<div class="aviso">${ICONO_AVISO}<div><strong>Ficha parcial: esta empresa todavía no tiene cobertura completa.</strong> Lo que ves son unos pocos indicadores tomados de TradingView (marcados <span class="etq">ref</span>), sin verificar y sin historia; en acciones de inversión o que reportan en dólares pueden estar equivocados. Precio y dividendos sí son de la BVL. Cuando se incorporan sus estados financieros de SMV la ficha pasa a tener unos 40 indicadores propios con su fórmula e historia, resultados, deuda, flujo de caja y estados financieros.${verEjemplo}</div></div>`);
   } else if (a.cobertura === 'min') {
-    avisos.push(`<div class="aviso info">${ICONO_INFO}<div><strong>Solo precio y dividendos.</strong> No hay todavía estados financieros procesados ni una referencia externa para esta acción.</div></div>`);
+    avisos.push(`<div class="aviso">${ICONO_AVISO}<div><strong>Ficha parcial: solo precio y dividendos.</strong> Esta acción todavía no tiene estados financieros incorporados ni una referencia externa, así que no hay indicadores fundamentales.${verEjemplo}</div></div>`);
   }
   const rp0 = a.resumen_precio || {};
   if ((rp0.ruedas90 ?? 99) < 15) {
