@@ -1,8 +1,18 @@
 {
+ "AENZAC1": {
+  "empresa_smv": "AENZA",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "ALICORC1": {
   "empresa_smv": "ALICORP S.A.A.",
   "tipo": "Consolidada",
   "moneda": "PEN"
+ },
+ "ATACOBC1": {
+  "empresa_smv": "ATACOCHA",
+  "tipo": "Individual",
+  "moneda": "USD"
  },
  "BACKUSI1": {
   "empresa_smv": "UNION DE CERVECERIAS PERUANAS BACKUS Y JOHNSTON S.A.A.",
@@ -13,6 +23,11 @@
   "empresa_smv": "BUENAVENTURA",
   "tipo": "Consolidada",
   "moneda": "USD"
+ },
+ "CASAGRC1": {
+  "empresa_smv": "CASA GRANDE",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
  },
  "CORAREI1": {
   "empresa_smv": "ACEROS AREQUIPA",
@@ -34,6 +49,11 @@
   "tipo": "Individual",
   "moneda": "USD"
  },
+ "EXALMC1": {
+  "empresa_smv": "PESQUERA EXALMAR",
+  "tipo": "Consolidada",
+  "moneda": "USD"
+ },
  "FERREYC1": {
   "empresa_smv": "FERREYCORP S.A.A.",
   "tipo": "Consolidada",
@@ -44,10 +64,25 @@
   "tipo": "Consolidada",
   "moneda": "PEN"
  },
+ "INVFALC1": {
+  "empresa_smv": "INVERFAL",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "LAREDOC1": {
+  "empresa_smv": "AGROINDUSTRIAL LAREDO",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
  "LUSURC1": {
   "empresa_smv": "LUZ DEL SUR S.A.A.",
   "tipo": "Consolidada",
   "moneda": "PEN"
+ },
+ "MINCORI1": {
+  "empresa_smv": "MINERA CORONA",
+  "tipo": "Individual",
+  "moneda": "USD"
  },
  "MINSURI1": {
   "empresa_smv": "MINSUR",
@@ -59,10 +94,35 @@
   "tipo": "Consolidada",
   "moneda": "USD"
  },
+ "ORYGENC1": {
+  "empresa_smv": "ORYGEN",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "PLUZENC1": {
+  "empresa_smv": "PLUZ ENERG",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
+ "PODERC1": {
+  "empresa_smv": "MINERA PODEROSA",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "SIDERC1": {
+  "empresa_smv": "EMPRESA SIDER",
+  "tipo": "Individual",
+  "moneda": "PEN"
+ },
  "SNJUANC1": {
   "empresa_smv": "CERVECERIA SAN JUAN S.A.",
   "tipo": "Consolidada",
   "moneda": "PEN"
+ },
+ "SPCCPI1": {
+  "empresa_smv": "SOUTHERN PERU COPPER CORPORATION",
+  "tipo": "Individual",
+  "moneda": "USD"
  },
  "UNACEMC1": {
   "empresa_smv": "UNACEM CORP S.A.A.",
