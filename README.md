@@ -33,10 +33,8 @@ abierta, y los múltiplos (P/U, P/VL, dividend yield…) se recalculan al instan
 Niveles de cobertura de cada acción:
 
 - **EEFF SMV** — indicadores propios desde estados financieros oficiales, con historia.
-  Hoy 27 empresas (39 acciones contando sus clases): Aenza, Alicorp, Aceros Arequipa,
-  Atacocha, Backus, Buenaventura, Casa Grande, Cementos Pacasmayo, Cerro Verde, Engie,
-  Exalmar, Ferreycorp, InRetail, Inverfal, Laredo, Luz del Sur, Minera Corona, Minsur,
-  Nexa, Orygen, Pluz Energía, Poderosa, San Juan, Siderperú, Southern Perú, UNACEM y Volcan.
+  Hoy 54 empresas (72 acciones contando sus clases): prácticamente todas las empresas
+  peruanas no financieras que se negocian en la BVL.
 - **Referencia** — precio y dividendos de la BVL + indicadores externos sin verificar.
 - **Solo precio** — precio y dividendos de la BVL.
 
@@ -136,6 +134,8 @@ pipeline/
   agregar.py        alta de una empresa nueva
   importar.py       incorpora Excel de SMV sueltos y regenera los JSON
   verificar.py      control de calidad
+  monedas.py        confirma la moneda de los EEFF de cada empresa (la declara la página de SMV)
+  altas.py          empaqueta y reúne empresas descargadas en servidores distintos
   validar_br.py     validación contra Investidor10 con empresas brasileñas (CVM + B3)
   validar_motor.mjs ejecuta el motor de indicadores del sitio fuera del navegador
   construir.py      genera web/data

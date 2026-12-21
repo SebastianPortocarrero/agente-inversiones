@@ -2,7 +2,7 @@
  "ticker": "BAMC1",
  "empresa": "BOSQUES AMAZONICOS",
  "tipo_eeff": "Consolidada",
- "moneda": "PEN",
+ "moneda": "USD",
  "unidad": "millones de la moneda de los EEFF (SMV publica en miles)",
  "fuente": "SMV — Superintendencia del Mercado de Valores (EEFF oficiales)",
  "trimestres": [

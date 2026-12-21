@@ -26,7 +26,62 @@ from .actualizar import descargar, en_base, fin_de
 from .importar import cargar_cobertura, regenerar
 
 
+_EMISORES = None
+
+
+def _emisores():
+    """La lista de emisores de la BVL pesa varios MB: se pide una sola vez por ejecución."""
+    global _EMISORES
+    if _EMISORES is None:
+        _EMISORES = bvl.emisores()
+    return _EMISORES
+
+
+def moneda_por_capital(ticker):
+    """(moneda, explicación) comparando el capital del balance con el inscrito en la BVL.
+    Si el capital en libros coincide con acciones × valor nominal (en soles), los EEFF están
+    en soles; si es ~30% de esa cifra, están en dólares (capital convertido al tipo de cambio
+    histórico). No decide cuando la empresa tiene acciones sin listar."""
+    base = fundamentos.cargar(ticker)
+    if not base or not base["trimestres"]:
+        return None, "sin balances"
+    d = base["trimestres"][-1]["datos"]
+    emisor = next((e for e in _emisores() if ticker in (e.get("stock") or [])), None)
+    ficha = bvl.emisor(emisor["companyCode"]) if emisor else None
+    import re
+    nominal, monedas, listadas = 0.0, set(), []
+    for v in (ficha or {}).get("listValue") or []:
+        st = (v.get("listStock") or [None])[0]
+        if v.get("valueType") == "RV" and st and st.get("nominalValue"):
+            nominal += float(st["quantity"]) * float(st["nominalValue"]) / 1e6
+            monedas.add("USD" if "US" in (st.get("coin") or "") else "PEN")
+            listadas.append(v.get("nemonico") or "")
+    if listadas and all(re.search(r"I\d$", n) for n in listadas):
+        return None, "solo lista acciones de inversión: el capital inscrito no es comparable"
+    capital = (d.get("capital") or 0) + (d.get("acciones_inversion") or 0)
+    if not nominal or not capital or len(monedas) != 1:
+        return None, "sin capital comparable en la BVL"
+    razon, mon_nominal = capital / nominal, monedas.pop()
+    if 0.93 <= razon <= 1.07:
+        return mon_nominal, f"capital del balance = capital inscrito en la BVL en {mon_nominal} (razón {razon:.2f})"
+    if mon_nominal == "PEN" and 0.20 <= razon <= 0.45:
+        return "USD", f"capital del balance ≈ capital inscrito en soles convertido a dólares (razón {razon:.2f})"
+    return None, f"el capital no permite decidir (razón {razon:.2f}; puede haber acciones sin listar)"
+
+
 def deducir_moneda(ticker):
+    """(moneda, explicación). Orden: lo que declara SMV → capital vs BVL → ventas vs referencia."""
+    from .actualizar import moneda_smv
+    moneda, escala = moneda_smv(ticker)
+    if moneda:
+        return moneda, f"SMV declara los EEFF en {escala.lower()} de {'dólares' if moneda == 'USD' else 'soles'}"
+    moneda, motivo = moneda_por_capital(ticker)
+    if moneda:
+        return moneda, motivo
+    return moneda_por_ventas(ticker)
+
+
+def moneda_por_ventas(ticker):
     """(moneda, explicación) contrastando ventas de 12 meses propias vs. la referencia."""
     base = fundamentos.cargar(ticker)
     series = fundamentos.construir(base) if base and base["trimestres"] else None
@@ -113,7 +168,7 @@ def main():
         else:
             fallidos += 1
             print("    ✗ no disponible (¿aún no publicado, o la razón social no coincide?)")
-            if bajados == 0 and fallidos >= 3:
+            if bajados == 0 and not en_base(ticker) and fallidos >= 3:
                 raise SystemExit("Tres intentos sin resultado: revisa la razón social exacta en smv.gob.pe "
                                  "y el tipo (Consolidada / Individual).")
     regenerar(cobertura, [ticker])

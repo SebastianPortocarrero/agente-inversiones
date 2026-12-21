@@ -172,7 +172,8 @@ def clases_de(ficha, nemonicos, cots):
                        "acciones": num(st.get("quantity")) if st else None,
                        "nominal": num(st.get("nominalValue")) if st else None,
                        "precio": precio,
-                       "moneda": moneda(cot.get("currency") or ult.get("coin") or (st or {}).get("coin"))})
+                       "moneda": moneda(cot.get("currency") or ult.get("coin") or (st or {}).get("coin")),
+                       "moneda_nominal": moneda((st or {}).get("coin"))})
     return clases
 
 
@@ -228,10 +229,19 @@ def factor_no_listadas(clases, base):
     listadas = [c for c in clases if c["acciones"]]
     if not base or not base["trimestres"] or not listadas:
         return 1.0
-    if not all(re.search(r"I\d$", c["nemonico"]) for c in listadas):
-        return 1.0
     d = base["trimestres"][-1]["datos"]
     capital, inversion = d.get("capital") or 0, d.get("acciones_inversion") or 0
+    if not all(re.search(r"I\d$", c["nemonico"]) for c in listadas):
+        # Caso general: la empresa lista acciones comunes pero no todas sus clases (empresas
+        # del Estado como Hidrandina o SEAL, o series que no cotizan). Si los EEFF están en
+        # soles y el valor nominal también, el capital del balance dice cuánto falta.
+        nominal = sum(c["acciones"] * (c["nominal"] or 0) for c in listadas) / 1e6
+        if (base.get("moneda") == "PEN" and nominal > 0 and capital > 0
+                and all(c.get("moneda_nominal") == "PEN" and c["nominal"] for c in listadas)):
+            razon = (capital + inversion) / nominal
+            if razon > 1.05:
+                return razon
+        return 1.0
     por_balance = (capital + inversion) / inversion if capital > 0 and inversion > 0 else 1.0
     ultimos = base["trimestres"][-4:]
     seguidos = len(ultimos) == 4 and ultimos[-1]["orden"] - ultimos[0]["orden"] == 3
@@ -414,14 +424,14 @@ def construir_completo(args):
                        "sector": fila["sec"], "moneda": cur, "rpj": rpj, "codigo_bvl": e["companyCode"],
                        "isin": (por_valor.get(nem) or {}).get("isin"),
                        "perfil": perfil, "clases": clases, "acc_eq": acc_eq, "mc_pen": r(mc_pen, 2),
-                       "acc_nota": ("La empresa solo lista en la BVL sus acciones de inversión; las comunes no "
-                                    "cotizan y se incorporan según el capital del balance de SMV "
+                       "acc_nota": ("No todas las acciones de la empresa cotizan en la BVL; las que no cotizan "
+                                    "se incorporan con los datos del balance de SMV "
                                     f"(factor {factor:.2f})." if factor != 1.0 else None),
                        "precio": precio, "resumen_precio": res_h, "hist": hist, "dividendos": divs,
                        "dps12": r(dps, 6), "ref": ref, "fx": fx, "generado": HOY.isoformat()}
 
-            if base and base["trimestres"] and acc_eq and fila["p"]:
-                series = fundamentos.construir(base)
+            series = fundamentos.construir(base) if base and base["trimestres"] else None
+            if series and series["ttm"] and acc_eq and fila["p"]:    # hacen falta 4 trimestres seguidos
                 ib = fundamentos.indicadores_base(series)
                 mon_e = series["moneda"]
                 t = series["ttm"][-1]

@@ -268,11 +268,39 @@ def excel_to_markdown(xlsx_path):
     return "\n".join(out)
 
 
+ULTIMA_UNIDAD = None   # p.ej. "MILES DE DOLARES": lo que declara SMV en el último detalle abierto
+
+
+def unidad_de_pagina(driver):
+    """La página de detalle de SMV encabeza cada estado con "( EN MILES DE SOLES )" o
+    "( EN MILES DE DOLARES )". Es la fuente definitiva de la moneda y la escala de los EEFF."""
+    import re
+    texto = _sin_tildes(re.sub(r"<[^>]+>", " ", driver.page_source).upper())
+    m = re.search(r"\(\s*EN\s+((?:MILES|MILLONES)\s+DE\s+)?(NUEVOS\s+SOLES|SOLES|DOLARES[A-Z ]*?)\s*\)", texto)
+    if not m:
+        return None
+    escala = (m.group(1) or "").split()[0] if m.group(1) else "UNIDADES"
+    return f"{escala} DE {'DOLARES' if m.group(2).startswith('DOLARES') else 'SOLES'}"
+
+
+def leer_unidad(empresa, anio, trimestre, tipo="Individual"):
+    """Solo abre el detalle y devuelve la unidad declarada (sin descargar el Excel)."""
+    import tempfile
+    driver = make_driver(tempfile.mkdtemp(prefix="smv_"))
+    try:
+        navigate_to_detalle(driver, empresa, anio, trimestre, False, tipo)
+        return unidad_de_pagina(driver)
+    finally:
+        driver.quit()
+
+
 def fetch(empresa, anio, trimestre, anual, outdir, tipo="Individual"):
     os.makedirs(outdir, exist_ok=True)
     driver = make_driver(outdir)
     try:
         navigate_to_detalle(driver, empresa, anio, trimestre, anual, tipo)
+        global ULTIMA_UNIDAD
+        ULTIMA_UNIDAD = unidad_de_pagina(driver)
 
         xlsx_path = None
         try:

@@ -37,12 +37,12 @@
  "BAMC1": {
   "empresa_smv": "BOSQUES AMAZONICOS",
   "tipo": "Consolidada",
-  "moneda": "PEN"
+  "moneda": "USD"
  },
  "BROCALC1": {
   "empresa_smv": "MINERA EL BROCAL",
   "tipo": "Individual",
-  "moneda": "PEN"
+  "moneda": "USD"
  },
  "BUENAVC1": {
   "empresa_smv": "BUENAVENTURA",
@@ -102,7 +102,7 @@
  "ENPACII1": {
   "empresa_smv": "ENERGIA DEL PACIFICO",
   "tipo": "Individual",
-  "moneda": "PEN"
+  "moneda": "USD"
  },
  "ETNAI1": {
   "empresa_smv": "ACUMULADORES ETNA",
@@ -137,7 +137,7 @@
  "INDECOI1": {
   "empresa_smv": "INDECO",
   "tipo": "Consolidada",
-  "moneda": "PEN"
+  "moneda": "USD"
  },
  "INRETC1": {
   "empresa_smv": "INRETAIL PERU CORP",
@@ -162,7 +162,7 @@
  "IPCHBC1": {
   "empresa_smv": "INVERSIONES PORTUARIAS CHANCAY",
   "tipo": "Individual",
-  "moneda": "PEN"
+  "moneda": "USD"
  },
  "LAREDOC1": {
   "empresa_smv": "AGROINDUSTRIAL LAREDO",

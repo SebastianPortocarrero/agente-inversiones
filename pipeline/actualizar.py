@@ -111,6 +111,38 @@ def avisos_de_eeff(rpj, desde, tipo):
     return out
 
 
+def _ruta_unidades(ticker):
+    return os.path.join(config.SMV_DIR, ticker, "unidad.json")
+
+
+def registrar_unidad(ticker, anio, tri, unidad):
+    """Guarda la unidad que SMV declara para ese balance ("MILES DE DOLARES")."""
+    if not unidad:
+        return
+    ruta = _ruta_unidades(ticker)
+    datos = {}
+    if os.path.exists(ruta):
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+    datos[f"{anio}T{tri}"] = unidad
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump(dict(sorted(datos.items())), f, ensure_ascii=False, indent=1)
+
+
+def moneda_smv(ticker):
+    """(moneda, escala) según lo que SMV declaró en el balance más reciente; None si no se registró."""
+    ruta = _ruta_unidades(ticker)
+    if not os.path.exists(ruta):
+        return None, None
+    with open(ruta, encoding="utf-8") as f:
+        datos = json.load(f)
+    if not datos:
+        return None, None
+    unidad = datos[max(datos)]
+    return ("USD" if "DOLARES" in unidad else "PEN"), unidad.split()[0]
+
+
 def descargar(ticker, meta, anio, tri, intentos=3):
     """Baja de SMV el Excel oficial del trimestre y lo guarda en data/smv/{TICKER}/."""
     # Un chromedriver antiguo en el PATH (p.ej. de Homebrew) no coincide con el Chrome
@@ -132,6 +164,7 @@ def descargar(ticker, meta, anio, tri, intentos=3):
                     return False
                 os.makedirs(os.path.dirname(destino), exist_ok=True)
                 shutil.move(xlsx, destino)
+                registrar_unidad(ticker, anio, tri, smv_fetch.ULTIMA_UNIDAD)
                 return True
             print(f"    · {tri}T{anio}: SMV no devolvió el Excel (intento {intento})")
         except Exception as e:  # chromedriver falla de forma intermitente: reintentar
@@ -198,6 +231,13 @@ def main():
         if quedan:
             pendientes[ticker] = quedan
 
+    for ticker in tocados:
+        moneda, _ = moneda_smv(ticker)
+        if moneda and moneda != cobertura[ticker]["moneda"]:
+            print(f"  {ticker}: SMV declara EEFF en {moneda} (estaba {cobertura[ticker]['moneda']}) — corregido")
+            cobertura[ticker]["moneda"] = moneda
+            with open(config.COBERTURA, "w", encoding="utf-8") as f:
+                json.dump(dict(sorted(cobertura.items())), f, ensure_ascii=False, indent=1)
     if tocados:
         for ticker, (n, desde, hasta) in regenerar(cobertura, tocados).items():
             print(f"  {ticker}: {n} trimestres ({desde} → {hasta})")
