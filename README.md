@@ -94,7 +94,7 @@ formato `NEMONICO=NOMBRE EN SMV`, separadas por punto y coma:
 SIDERC1=EMPRESA SIDER; CASAGRC1=CASA GRANDE
 ```
 
-Cada empresa se descarga en un servidor aparte (hasta 4 a la vez, unos 20 minutos cada
+Cada empresa se descarga en un servidor aparte (hasta 6 a la vez, unos 20 minutos cada
 una); al terminar el sitio se publica solo con las que pasaron el control de calidad.
 
 ### Agregar una empresa desde la terminal

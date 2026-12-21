@@ -86,6 +86,10 @@ def make_driver(download_dir):
     return driver
 
 
+def _sin_tildes(texto):
+    return texto.translate(str.maketrans("ÁÉÍÓÚÜáéíóúü", "AEIOUUaeiouu"))
+
+
 def _boton_detalle(fila):
     """Botón 'ver detalle' de una fila del portal. SMV lo ha publicado como enlace
     (<a>) y, desde el segundo semestre de 2026, como <input type="image"> en la
@@ -116,10 +120,12 @@ def navigate_to_detalle(driver, empresa, anio, trimestre, anual, tipo, documento
     driver.find_element(By.ID, "MainContent_cbBuscar").click()
     time.sleep(6)
 
-    empresa_upper = empresa.upper()
+    # Comparación sin tildes ni diéresis en ambos lados: la razón social puede venir
+    # como "COMPAÑÍA MINERA…" en SMV y escribirse "COMPAÑIA MINERA…" al pedirla.
+    empresa_upper = _sin_tildes(empresa.upper())
     row = driver.find_element(
         By.XPATH,
-        f"//tr[@class='item-grid'][td[contains(translate(.,'abcdefghijklmnopqrstuvwxyzáéíóú','ABCDEFGHIJKLMNOPQRSTUVWXYZAEIOU'),\"{empresa_upper}\")]]",
+        f"//tr[@class='item-grid'][td[contains(translate(.,'abcdefghijklmnopqrstuvwxyzñáéíóúüÁÉÍÓÚÜ','ABCDEFGHIJKLMNOPQRSTUVWXYZÑAEIOUUAEIOUU'),\"{empresa_upper}\")]]",
     )
     link = _boton_detalle(row)
     driver.execute_script("arguments[0].scrollIntoView();arguments[0].click();", link)
@@ -148,7 +154,7 @@ def navigate_to_detalle(driver, empresa, anio, trimestre, anual, tipo, documento
         driver.switch_to.window(driver.window_handles[-1])
     time.sleep(2)
 
-    if empresa_upper not in driver.page_source.upper():
+    if empresa_upper not in _sin_tildes(driver.page_source.upper()):
         raise RuntimeError(f"No se confirmó '{empresa}' en la página de detalle — posible empresa equivocada.")
 
 
