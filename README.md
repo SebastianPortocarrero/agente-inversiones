@@ -38,6 +38,21 @@ Niveles de cobertura de cada acción:
 - **Referencia** — precio y dividendos de la BVL + indicadores externos sin verificar.
 - **Solo precio** — precio y dividendos de la BVL.
 
+## Validación contra Investidor10
+
+Investidor10 no cubre Perú, así que el motor de cálculo se prueba con empresas que sí
+cubre. `python3 -m pipeline.validar_br` toma los estados financieros de 8 empresas
+brasileñas de la CVM (el regulador de Brasil), sus acciones y dividendos de la bolsa
+B3 y el precio de mercado; los pasa por **el mismo código que calcula las fichas
+peruanas** (`web/js/indicadores.js`, ejecutado con Node) y compara cada indicador con
+el que publica Investidor10. Resultado al 21-dic-2026: **205 de 215 indicadores
+coinciden (95%)**; 25 de los 27 indicadores comparables coinciden en todas las
+empresas. Las diferencias restantes son el payout (Investidor10 usa otro periodo) y
+el ROIC de Suzano. El detalle está en la página *Validación* del sitio.
+
+De esa prueba salieron las definiciones que hoy usa Quipu para ROIC, los ratios de
+estructura, los múltiplos «P/…» y el crecimiento de utilidades.
+
 ## Cómo se actualiza solo
 
 1. Cuando una empresa envía sus estados financieros a la SMV se publica un hecho de
@@ -63,6 +78,7 @@ python3 -m pipeline.actualizar --descargar   # …y los incorpora (necesita Goog
 python3 -m pipeline.verificar             # control de calidad de la base
 python3 -m pipeline.construir             # regenera web/data (≈3 min)
 python3 -m pipeline.construir --rapido    # solo precios
+python3 -m pipeline.validar_br            # contrasta el motor con Investidor10 (necesita Node)
 
 scripts/actualizar_local.sh --publicar    # todo lo anterior + commit y push
 ```
@@ -70,12 +86,14 @@ scripts/actualizar_local.sh --publicar    # todo lo anterior + commit y push
 ### Agregar una empresa a la cobertura completa
 
 ```bash
-python3 -m pipeline.agregar VOLCABC1 "VOLCAN COMPAÑIA MINERA S.A.A." --moneda USD
+python3 -m pipeline.agregar SIDERC1 "SIDERURGICA DEL PERU"
 python3 -m pipeline.verificar && python3 -m pipeline.construir
 ```
 
-La razón social debe ser exacta como aparece en el portal de SMV. Descarga 5 años de
-trimestres (≈15 minutos). También se pueden incorporar Excel ya descargados:
+El segundo dato es el nombre de la empresa (o una parte inequívoca) tal como aparece
+en el portal de SMV. Descarga 5 años de trimestres (≈15 minutos) y deduce sola si la
+empresa reporta en soles o en dólares. Todas las clases de acciones de la empresa
+(comunes, de inversión, series A/B) quedan cubiertas con una sola alta. También se pueden incorporar Excel ya descargados:
 `python3 -m pipeline.importar --desde CARPETA`.
 
 ## Publicarlo para que otros lo usen
@@ -104,6 +122,8 @@ pipeline/
   agregar.py        alta de una empresa nueva
   importar.py       incorpora Excel de SMV sueltos y regenera los JSON
   verificar.py      control de calidad
+  validar_br.py     validación contra Investidor10 con empresas brasileñas (CVM + B3)
+  validar_motor.mjs ejecuta el motor de indicadores del sitio fuera del navegador
   construir.py      genera web/data
 data/
   cobertura.json    empresas con EEFF de SMV (razón social, tipo, moneda)

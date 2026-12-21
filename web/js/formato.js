@@ -1,6 +1,6 @@
 // Formato de números, monedas y fechas (convención peruana: 1,234.56).
 export const ND = 'N/D';
-const SIMBOLO = { PEN: 'S/', USD: 'US$' };
+const SIMBOLO = { PEN: 'S/', USD: 'US$', BRL: 'R$' };
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
 
 const vacio = (v) => v === null || v === undefined || Number.isNaN(v) || !Number.isFinite(v);

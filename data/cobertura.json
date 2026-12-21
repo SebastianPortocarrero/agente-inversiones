@@ -1,10 +1,62 @@
 {
- "ALICORC1": {"empresa_smv": "ALICORP S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
- "BACKUSI1": {"empresa_smv": "UNION DE CERVECERIAS PERUANAS BACKUS Y JOHNSTON S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
- "CPACASC1": {"empresa_smv": "CEMENTOS PACASMAYO S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
- "CVERDEC1": {"empresa_smv": "SOCIEDAD MINERA CERRO VERDE S.A.A.", "tipo": "Individual", "moneda": "USD"},
- "FERREYC1": {"empresa_smv": "FERREYCORP S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
- "LUSURC1": {"empresa_smv": "LUZ DEL SUR S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
- "SNJUANC1": {"empresa_smv": "CERVECERIA SAN JUAN S.A.", "tipo": "Consolidada", "moneda": "PEN"},
- "UNACEMC1": {"empresa_smv": "UNACEM CORP S.A.A.", "tipo": "Consolidada", "moneda": "PEN"}
+ "ALICORC1": {
+  "empresa_smv": "ALICORP S.A.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "BACKUSI1": {
+  "empresa_smv": "UNION DE CERVECERIAS PERUANAS BACKUS Y JOHNSTON S.A.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "BUENAVC1": {
+  "empresa_smv": "BUENAVENTURA",
+  "tipo": "Consolidada",
+  "moneda": "USD"
+ },
+ "CPACASC1": {
+  "empresa_smv": "CEMENTOS PACASMAYO S.A.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "CVERDEC1": {
+  "empresa_smv": "SOCIEDAD MINERA CERRO VERDE S.A.A.",
+  "tipo": "Individual",
+  "moneda": "USD"
+ },
+ "FERREYC1": {
+  "empresa_smv": "FERREYCORP S.A.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "INRETC1": {
+  "empresa_smv": "INRETAIL PERU CORP",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "LUSURC1": {
+  "empresa_smv": "LUZ DEL SUR S.A.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "MINSURI1": {
+  "empresa_smv": "MINSUR",
+  "tipo": "Consolidada",
+  "moneda": "USD"
+ },
+ "SNJUANC1": {
+  "empresa_smv": "CERVECERIA SAN JUAN S.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "UNACEMC1": {
+  "empresa_smv": "UNACEM CORP S.A.A.",
+  "tipo": "Consolidada",
+  "moneda": "PEN"
+ },
+ "VOLCABC1": {
+  "empresa_smv": "VOLCAN",
+  "tipo": "Consolidada",
+  "moneda": "USD"
+ }
 }

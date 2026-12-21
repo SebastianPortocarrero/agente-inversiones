@@ -7,7 +7,11 @@ Agrega una empresa a la cobertura completa (EEFF de SMV) y descarga su historia.
   nemónico       el de la acción principal en la BVL
   razón social   EXACTA como aparece en el portal de SMV (si no coincide, no la encuentra)
   --tipo         Consolidada (por defecto) o Individual si no tiene subsidiarias
-  --moneda       moneda en que la empresa presenta sus EEFF: PEN (por defecto) o USD
+  --moneda       moneda en que la empresa presenta sus EEFF: PEN, USD o auto (por defecto).
+                 "auto" la deduce comparando las ventas de 12 meses leídas de SMV con las
+                 que publica la referencia externa: si cuadran 1 a 1 es la misma moneda,
+                 si difieren por el tipo de cambio es la otra. Si no cuadra de ninguna
+                 forma avisa: suele indicar que SMV devolvió otra empresa.
   --anios        años de historia a descargar (por defecto 5 = 20 trimestres, ~15 minutos)
 
 Después: python3 -m pipeline.verificar && python3 -m pipeline.construir
@@ -16,9 +20,34 @@ import argparse
 import datetime
 import json
 
-from . import config
+from . import bvl, config, fundamentos, tradingview
 from .actualizar import descargar, en_base, fin_de
 from .importar import cargar_cobertura, regenerar
+
+
+def deducir_moneda(ticker):
+    """(moneda, explicación) contrastando ventas de 12 meses propias vs. la referencia."""
+    base = fundamentos.cargar(ticker)
+    series = fundamentos.construir(base) if base and base["trimestres"] else None
+    if not series or not series["ttm"]:
+        return None, "aún no hay 4 trimestres seguidos para contrastar"
+    propio = series["ttm"][-1]["ingresos"]
+    tv = tradingview.escanear().get(ticker) or {}
+    ref, mon_ref = tv.get("total_revenue"), tv.get("fundamental_currency_code")
+    fx = bvl.tipo_cambio(bvl.cotizaciones())
+    if not (propio and ref and mon_ref in ("PEN", "USD") and fx):
+        return None, "la referencia externa no tiene ventas para contrastar"
+    razon = propio * 1e6 / ref
+    otra = "USD" if mon_ref == "PEN" else "PEN"
+    esperado_otra = (1 / fx) if mon_ref == "PEN" else fx
+    # Banda ancha a propósito: la referencia publica el último año fiscal, no los 12 meses
+    # móviles, y entre soles y dólares hay un factor ~3.5 que no deja lugar a confusión.
+    if 0.6 < razon < 1.6:
+        return mon_ref, f"ventas SMV ≈ referencia en {mon_ref} (razón {razon:.2f})"
+    if 0.6 < razon / esperado_otra < 1.6:
+        return otra, f"ventas SMV ≈ referencia convertida a {otra} (razón {razon:.2f}, tipo de cambio {fx})"
+    return None, (f"las ventas no cuadran con la referencia en ninguna moneda (razón {razon:.2f}): "
+                  "revisa que SMV haya devuelto la empresa correcta y el tipo de EEFF")
 
 
 def main():
@@ -26,13 +55,14 @@ def main():
     ap.add_argument("ticker")
     ap.add_argument("empresa")
     ap.add_argument("--tipo", default="Consolidada", choices=["Consolidada", "Individual"])
-    ap.add_argument("--moneda", default="PEN", choices=["PEN", "USD"])
+    ap.add_argument("--moneda", default="auto", choices=["PEN", "USD", "auto"])
     ap.add_argument("--anios", type=int, default=5)
     args = ap.parse_args()
 
     ticker = args.ticker.upper()
     cobertura = cargar_cobertura()
-    meta = cobertura.get(ticker) or {"empresa_smv": args.empresa, "tipo": args.tipo, "moneda": args.moneda}
+    meta = cobertura.get(ticker) or {"empresa_smv": args.empresa, "tipo": args.tipo,
+                                     "moneda": "PEN" if args.moneda == "auto" else args.moneda}
     cobertura[ticker] = meta
     with open(config.COBERTURA, "w", encoding="utf-8") as f:
         json.dump(dict(sorted(cobertura.items())), f, ensure_ascii=False, indent=1)
@@ -60,6 +90,16 @@ def main():
             if bajados == 0 and fallidos >= 3:
                 raise SystemExit("Tres intentos sin resultado: revisa la razón social exacta en smv.gob.pe "
                                  "y el tipo (Consolidada / Individual).")
+    regenerar(cobertura, [ticker])
+    if args.moneda == "auto":
+        moneda, motivo = deducir_moneda(ticker)
+        print(f"  moneda de los EEFF: {moneda or '¿?'} — {motivo}")
+        if moneda and moneda != meta["moneda"]:
+            meta["moneda"] = moneda
+            with open(config.COBERTURA, "w", encoding="utf-8") as f:
+                json.dump(dict(sorted(cobertura.items())), f, ensure_ascii=False, indent=1)
+        elif not moneda:
+            print("  ⚠ no se pudo confirmar la moneda: se deja PEN; corrígela en data/cobertura.json si hace falta")
     for t, (n, desde, hasta) in regenerar(cobertura, [ticker]).items():
         print(f"{t}: {n} trimestres ({desde} → {hasta}). Ahora corre: python3 -m pipeline.verificar && python3 -m pipeline.construir")
 

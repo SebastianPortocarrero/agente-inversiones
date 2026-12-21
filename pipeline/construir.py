@@ -402,7 +402,8 @@ def construir_completo(args):
                              "liq": r(ib["liq"]), "cagr": r(ib["cagr_ing"]),
                              "ev_ebit": r(div(ev, t["ebit"])) if ev and t["ebit"] and t["ebit"] > 0 else None,
                              "ev_ebitda": r(div(ev, ebitda)) if ev and ebitda and ebitda > 0 else None,
-                             "psr": r(div(mc_e, t["ingresos"])),
+                             # P/Ventas por acción (precio × acciones equivalentes), como P/U y P/VL
+                             "psr": r(div(convertir(fila["p"] * acc_m, cur, mon_e, fx), t["ingresos"])),
                              "ing": r(convertir(t["ingresos"], mon_e, "PEN", fx), 1),
                              "util": r(convertir(t["utilidad_ctrl"], mon_e, "PEN", fx), 1)})
                 fila.update(multiplos(fila["p"], lpa, vpa, dps))

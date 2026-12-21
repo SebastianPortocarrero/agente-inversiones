@@ -243,7 +243,7 @@ export async function empresa(vista, ticker) {
     const d = (x, y) => (vacio(x) || vacio(y) || y <= 0 ? null : x / y);
     vista.querySelector('#sol-graf').append(
       tarjeta({ tipo: 'lineas', titulo: 'Rentabilidad', sub: 'Sobre patrimonio (ROE), activos (ROA) y capital invertido (ROIC), 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
-        series: [{ nombre: 'ROE', valores: t.map((x) => d(x.utilidad_ctrl, x.patrimonio_ctrl)) }, { nombre: 'ROA', valores: t.map((x) => d(x.utilidad, x.activos)) }, { nombre: 'ROIC', valores: t.map((x) => d(x.ebit, x.patrimonio + x.deuda_neta)) }] }),
+        series: [{ nombre: 'ROE', valores: t.map((x) => d(x.utilidad_ctrl, x.patrimonio_ctrl)) }, { nombre: 'ROA', valores: t.map((x) => d(x.utilidad, x.activos)) }, { nombre: 'ROIC', valores: t.map((x) => d(x.ebit + x.impuesto, x.patrimonio_ctrl + x.deuda)) }] }),
       tarjeta({ tipo: 'lineas', titulo: 'Deuda financiera y caja', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
         series: [{ nombre: 'Deuda financiera', valores: q.map((x) => x.deuda) }, { nombre: 'Caja', valores: q.map((x) => x.caja) }] }),
       tarjeta({ tipo: 'lineas', titulo: 'Deuda neta / utilidad operativa', sub: 'Años de utilidad operativa (12 meses) para pagar la deuda neta', xs: xt, fmtY: (v) => veces(v, 1), fmtTip: (v) => veces(v, 2), alto: 250,

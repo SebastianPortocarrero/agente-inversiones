@@ -22,7 +22,7 @@ const TEXTOS = {
   payout: ['Qué parte de la utilidad se repartió como dividendo.', 'Más de 100% significa que se repartió más de lo ganado en el periodo (reservas o utilidad deprimida).'],
   roe: ['Cuánto gana la empresa por cada sol de patrimonio de sus accionistas.', 'Más de 20%: excelente · 12 a 20%: bueno · 8 a 12%: aceptable · menos de 8%: débil.'],
   roa: ['Qué tan eficiente es la empresa generando utilidad con todos sus activos.', 'Más de 10%: excelente · 5 a 10%: bueno. Es naturalmente bajo en bancos y negocios intensivos en capital.'],
-  roic: ['Retorno operativo sobre todo el capital invertido (propio y de terceros).', 'Debería superar el costo de capital de la empresa. Se muestra antes de impuestos.'],
+  roic: ['Retorno operativo, después de impuestos, sobre todo el capital invertido (propio y de terceros).', 'Debería superar el costo de capital de la empresa. Más de 15%: excelente · 10 a 15%: bueno.'],
   m_bruto: ['Qué queda de cada venta después del costo directo.', 'Varía mucho por sector: lo relevante es su tendencia y la comparación con pares.'],
   m_ebit: ['Utilidad operativa por cada sol vendido.', 'Mide la rentabilidad del negocio antes de intereses e impuestos.'],
   m_ebitda: ['Generación operativa de caja por cada sol vendido.', 'Más de 20%: sólido · 10 a 20%: aceptable.'],
@@ -77,8 +77,13 @@ function conSmv(a, p) {
   const lpa = porAccion(t.utilidad_ctrl), vpa = porAccion(t.patrimonio_ctrl);
   // La capitalización acompaña al precio en vivo: se escala desde el cierre con que se generó
   const escala = a.snapshot?.p && p ? p / a.snapshot.p : 1;
-  const mc = conv(a.mc_pen * escala, 'PEN', me, fx);        // millones, moneda de los EEFF
-  const ev = vacio(mc) ? null : mc + t.deuda_neta;
+  // Dos capitalizaciones, como Investidor10:
+  //  · mcEmpresa: valor de mercado real de la EMPRESA (cada clase a su propio precio) → EV
+  //  · mc: precio de ESTA acción × acciones equivalentes → múltiplos "P/…", coherentes con
+  //    el P/U y el P/VL, que son por acción. Con una sola clase de acciones son iguales.
+  const mcEmpresa = conv(a.mc_pen * escala, a.mc_moneda || 'PEN', me, fx);   // millones, moneda de los EEFF
+  const mc = conv(vacio(p) ? null : p * accM, cur, me, fx);
+  const ev = vacio(mcEmpresa) ? null : mcEmpresa + t.deuda_neta;
   const dps = a.dps12;
   let ebitda = t.ebitda, ebitdaExt = false;
   if (vacio(ebitda) && a.ref?.ebitda && a.ref.moneda_fund === me) { ebitda = a.ref.ebitda; ebitdaExt = true; }
@@ -109,18 +114,18 @@ function conSmv(a, p) {
     [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio', dinero(p, cur)]], null, { fuente: 'Registro de beneficios BVL · precio BVL' });
   add('payout', 'Valuación', 'Payout', pos(lpa) ? div(dps, lpa) : null, '%', 'Dividendos por acción ÷ Utilidad por acción',
     [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Utilidad por acción', dinero(lpa, cur, 3)]], null);
-  add('psr', 'Valuación', 'P/Ventas', div(mc, pos(t.ingresos)), 'x', 'Capitalización ÷ Ingresos (12 meses)',
-    [['Capitalización', M(mc)], ['Ingresos', M(t.ingresos)]], null);
+  add('psr', 'Valuación', 'P/Ventas', div(mc, pos(t.ingresos)), 'x', 'Precio × acciones ÷ Ingresos (12 meses)',
+    [['Precio × acciones', M(mc)], ['Ingresos', M(t.ingresos)]], null);
   add('ev_ebitda', 'Valuación', 'EV/EBITDA', div(ev, pos(ebitda)), 'x', '(Capitalización + Deuda neta) ÷ EBITDA',
     [['Valor empresa (EV)', M(ev)], ['EBITDA', M(ebitda)]], null, { nota: notaEbitda, externo: ebitdaExt });
   add('ev_ebit', 'Valuación', 'EV/EBIT', div(ev, pos(t.ebit)), 'x', '(Capitalización + Deuda neta) ÷ Utilidad operativa',
     [['Valor empresa (EV)', M(ev)], ['Utilidad operativa', M(t.ebit)]], null);
-  add('p_ebit', 'Valuación', 'P/EBIT', div(mc, pos(t.ebit)), 'x', 'Capitalización ÷ Utilidad operativa',
-    [['Capitalización', M(mc)], ['Utilidad operativa', M(t.ebit)]], null);
-  add('p_activos', 'Valuación', 'P/Activos', div(mc, t.activos), 'x', 'Capitalización ÷ Activos totales',
-    [['Capitalización', M(mc)], ['Activos', M(t.activos)]], null);
-  add('p_fcl', 'Valuación', 'P/Flujo libre', div(mc, pos(t.fcl)), 'x', 'Capitalización ÷ (Flujo operativo − Inversión en activos)',
-    [['Capitalización', M(mc)], ['Flujo de caja libre', M(t.fcl)], ['Flujo operativo', M(t.fco)], ['Inversión (capex)', M(t.capex)]],
+  add('p_ebit', 'Valuación', 'P/EBIT', div(mc, pos(t.ebit)), 'x', 'Precio × acciones ÷ Utilidad operativa',
+    [['Precio × acciones', M(mc)], ['Utilidad operativa', M(t.ebit)]], null);
+  add('p_activos', 'Valuación', 'P/Activos', div(mc, t.activos), 'x', 'Precio × acciones ÷ Activos totales',
+    [['Precio × acciones', M(mc)], ['Activos', M(t.activos)]], null);
+  add('p_fcl', 'Valuación', 'P/Flujo libre', div(mc, pos(t.fcl)), 'x', 'Precio × acciones ÷ (Flujo operativo − Inversión en activos)',
+    [['Precio × acciones', M(mc)], ['Flujo de caja libre', M(t.fcl)], ['Flujo operativo', M(t.fco)], ['Inversión (capex)', M(t.capex)]],
     serieTTM((x) => x.fcl), { serieFmt: 'M', serieNombre: 'Flujo de caja libre (12 meses)', nota: vacio(t.fcl) ? 'N/D: falta un trimestre para discretizar el flujo acumulado.' : (t.fcl <= 0 ? 'N/D: el flujo de caja libre de 12 meses es negativo.' : '') });
 
   // ---- Rentabilidad
@@ -128,9 +133,13 @@ function conSmv(a, p) {
     [['Utilidad neta', M(t.utilidad_ctrl)], ['Patrimonio', M(t.patrimonio_ctrl)]], serieTTM((x) => div(x.utilidad_ctrl, pos(x.patrimonio_ctrl))), { nota: 'Utilidad y patrimonio atribuibles a la controladora.' });
   add('roa', 'Rentabilidad', 'ROA', div(t.utilidad, t.activos), '%', 'Utilidad neta (12 meses) ÷ Activos totales',
     [['Utilidad neta', M(t.utilidad)], ['Activos', M(t.activos)]], serieTTM((x) => div(x.utilidad, x.activos)));
-  const ci = t.patrimonio + t.deuda_neta;
-  add('roic', 'Rentabilidad', 'ROIC', div(t.ebit, pos(ci)), '%', 'Utilidad operativa ÷ (Patrimonio + Deuda neta)',
-    [['Utilidad operativa', M(t.ebit)], ['Capital invertido', M(ci)]], serieTTM((x) => div(x.ebit, pos(x.patrimonio + x.deuda_neta))), { nota: 'Antes de impuestos.' });
+  // ROIC como Investidor10: utilidad operativa después del impuesto efectivamente cargado,
+  // sobre el capital que financia el negocio (patrimonio de la controladora + deuda financiera).
+  const nopat = (x) => (vacio(x.ebit) || vacio(x.impuesto) ? null : x.ebit + x.impuesto);   // el impuesto viene con signo negativo
+  const capital = (x) => x.patrimonio_ctrl + x.deuda;
+  add('roic', 'Rentabilidad', 'ROIC', div(nopat(t), pos(capital(t))), '%', '(Utilidad operativa − Impuesto a la renta) ÷ (Patrimonio + Deuda financiera)',
+    [['Utilidad operativa', M(t.ebit)], ['Impuesto a la renta', M(t.impuesto)], ['Patrimonio', M(t.patrimonio_ctrl)], ['Deuda financiera', M(t.deuda)]],
+    serieTTM((x) => div(nopat(x), pos(capital(x)))), { nota: 'Después de impuestos; patrimonio atribuible a la controladora.' });
   if (!financiera) {
     add('m_bruto', 'Rentabilidad', 'Margen bruto', div(t.bruta, pos(t.ingresos)), '%', '(Ingresos − Costo de ventas) ÷ Ingresos',
       [['Utilidad bruta', M(t.bruta)], ['Ingresos', M(t.ingresos)]], serieTTM((x) => div(x.bruta, pos(x.ingresos))));
@@ -145,18 +154,18 @@ function conSmv(a, p) {
     [['Ingresos', M(t.ingresos)], ['Activos', M(t.activos)]], serieTTM((x) => div(x.ingresos, x.activos)));
 
   // ---- Endeudamiento
-  add('dn_pat', 'Endeudamiento', 'Deuda neta/Patrimonio', div(t.deuda_neta, pos(t.patrimonio)), 'x', '(Deuda financiera − Caja) ÷ Patrimonio',
-    [['Deuda financiera', M(t.deuda)], ['Caja', M(t.caja)], ['Patrimonio', M(t.patrimonio)]], serieQ((x) => div(x.deuda_neta, pos(x.patrimonio))));
+  add('dn_pat', 'Endeudamiento', 'Deuda neta/Patrimonio', div(t.deuda_neta, pos(t.patrimonio_ctrl)), 'x', '(Deuda financiera − Caja) ÷ Patrimonio',
+    [['Deuda financiera', M(t.deuda)], ['Caja', M(t.caja)], ['Patrimonio', M(t.patrimonio_ctrl)]], serieQ((x) => div(x.deuda_neta, pos(x.patrimonio_ctrl))));
   add('dn_ebitda', 'Endeudamiento', 'Deuda neta/EBITDA', div(t.deuda_neta, pos(ebitda)), 'x', 'Deuda neta ÷ EBITDA (12 meses)',
     [['Deuda neta', M(t.deuda_neta)], ['EBITDA', M(ebitda)]], ebitdaExt ? null : serieTTM((x) => div(x.deuda_neta, pos(x.ebitda))), { nota: notaEbitda, externo: ebitdaExt });
   add('dn_ebit', 'Endeudamiento', 'Deuda neta/EBIT', div(t.deuda_neta, pos(t.ebit)), 'x', 'Deuda neta ÷ Utilidad operativa (12 meses)',
     [['Deuda neta', M(t.deuda_neta)], ['Utilidad operativa', M(t.ebit)]], serieTTM((x) => div(x.deuda_neta, pos(x.ebit))));
-  add('db_pat', 'Endeudamiento', 'Deuda bruta/Patrimonio', div(t.deuda, pos(t.patrimonio)), 'x', 'Deuda financiera ÷ Patrimonio',
-    [['Deuda financiera', M(t.deuda)], ['Patrimonio', M(t.patrimonio)]], serieQ((x) => div(x.deuda, pos(x.patrimonio))));
+  add('db_pat', 'Endeudamiento', 'Deuda bruta/Patrimonio', div(t.deuda, pos(t.patrimonio_ctrl)), 'x', 'Deuda financiera ÷ Patrimonio',
+    [['Deuda financiera', M(t.deuda)], ['Patrimonio', M(t.patrimonio_ctrl)]], serieQ((x) => div(x.deuda, pos(x.patrimonio_ctrl))));
   add('pas_act', 'Endeudamiento', 'Pasivos/Activos', div(t.pasivos, t.activos), 'r', 'Pasivos totales ÷ Activos totales',
     [['Pasivos', M(t.pasivos)], ['Activos', M(t.activos)]], serieQ((x) => div(x.pasivos, x.activos)));
-  add('pat_act', 'Endeudamiento', 'Patrimonio/Activos', div(t.patrimonio, t.activos), 'r', 'Patrimonio ÷ Activos totales',
-    [['Patrimonio', M(t.patrimonio)], ['Activos', M(t.activos)]], serieQ((x) => div(x.patrimonio, x.activos)));
+  add('pat_act', 'Endeudamiento', 'Patrimonio/Activos', div(t.patrimonio_ctrl, t.activos), 'r', 'Patrimonio ÷ Activos totales',
+    [['Patrimonio', M(t.patrimonio_ctrl)], ['Activos', M(t.activos)]], serieQ((x) => div(x.patrimonio_ctrl, x.activos)));
   add('cobertura', 'Endeudamiento', 'Cobertura de intereses', div(t.ebit, pos(t.gas_fin)), 'x', 'Utilidad operativa ÷ Gastos financieros',
     [['Utilidad operativa', M(t.ebit)], ['Gastos financieros', M(t.gas_fin)]], serieTTM((x) => div(x.ebit, pos(x.gas_fin))));
 
@@ -185,14 +194,14 @@ function conSmv(a, p) {
     return [pos(a0) && pos(a1) ? (a1 / a0) ** (1 / n) - 1 : null, n];
   };
   const [cIng, nA] = cagr('ingresos');
-  const [cUtil] = cagr('utilidad_ctrl');
+  const [cUtil] = cagr('utilidad');
   const rango = an.length ? `${an[0].anio} → ${an[an.length - 1].anio}` : '';
   add('cagr_ing', 'Crecimiento', `CAGR ingresos${nA ? ` (${nA} años)` : ''}`, cIng, '%', '(Ingresos año final ÷ año inicial)^(1/años) − 1',
     an.length >= 3 ? [[`Ingresos ${an[0].anio}`, M(an[0].ingresos)], [`Ingresos ${an[an.length - 1].anio}`, M(an[an.length - 1].ingresos)]] : [],
     { xs: an.map((x) => x.label), valores: an.map((x) => x.ingresos) }, { serieFmt: 'M', serieNombre: 'Ingresos anuales', serieTipo: 'barras', nota: an.length < 3 ? 'N/D: se necesitan al menos 3 años completos.' : rango });
   add('cagr_util', 'Crecimiento', `CAGR utilidad${nA ? ` (${nA} años)` : ''}`, cUtil, '%', '(Utilidad año final ÷ año inicial)^(1/años) − 1',
-    an.length >= 3 ? [[`Utilidad ${an[0].anio}`, M(an[0].utilidad_ctrl)], [`Utilidad ${an[an.length - 1].anio}`, M(an[an.length - 1].utilidad_ctrl)]] : [],
-    { xs: an.map((x) => x.label), valores: an.map((x) => x.utilidad_ctrl) }, { serieFmt: 'M', serieNombre: 'Utilidad neta anual', serieTipo: 'barras', nota: rango });
+    an.length >= 3 ? [[`Utilidad ${an[0].anio}`, M(an[0].utilidad)], [`Utilidad ${an[an.length - 1].anio}`, M(an[an.length - 1].utilidad)]] : [],
+    { xs: an.map((x) => x.label), valores: an.map((x) => x.utilidad) }, { serieFmt: 'M', serieNombre: 'Utilidad neta anual', serieTipo: 'barras', nota: rango });
 
   // ---- Precio de referencia
   const graham = pos(lpa) && pos(vpa) ? Math.sqrt(22.5 * lpa * vpa) : null;
@@ -204,7 +213,7 @@ function conSmv(a, p) {
     [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio actual', dinero(p, cur)]], null,
     { nota: bazin ? `El precio actual está ${pct(Math.abs(p / bazin - 1), 1)} ${p > bazin ? 'por encima' : 'por debajo'} de esta referencia.` : 'N/D: sin dividendos en efectivo en los últimos 12 meses.', fuente: 'Registro de beneficios BVL' });
 
-  return { lista: I, base: { lpa, vpa, mc, ev, ebitda, ebitdaExt, t, accM, dps } };
+  return { lista: I, base: { lpa, vpa, mc, mcEmpresa, ev, ebitda, ebitdaExt, t, accM, dps } };
 }
 
 function conReferencia(a, p) {

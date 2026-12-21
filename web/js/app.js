@@ -6,6 +6,7 @@ import { acciones } from './vistas/acciones.js';
 import { empresa } from './vistas/empresa.js';
 import { comparar } from './vistas/comparar.js';
 import { metodologia } from './vistas/metodologia.js';
+import { validacion } from './vistas/validacion.js';
 import { cerrarPanel } from './panel.js';
 
 const vista = document.getElementById('vista');
@@ -17,6 +18,7 @@ const RUTAS = [
   [/^\/accion\/([^/]+)\/?$/, 'acciones', empresa],
   [/^\/comparar(?:\/(.*))?$/, 'comparar', comparar],
   [/^\/metodologia\/?$/, 'metodologia', metodologia],
+  [/^\/validacion\/?$/, 'metodologia', validacion],
 ];
 
 async function navegar() {

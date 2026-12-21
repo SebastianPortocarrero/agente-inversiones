@@ -136,10 +136,13 @@ def indicadores_base(series):
         anos = anual[-1]["anio"] - anual[0]["anio"]
         if anual[0]["ingresos"] and anual[0]["ingresos"] > 0 and anual[-1]["ingresos"] > 0:
             cagr = (anual[-1]["ingresos"] / anual[0]["ingresos"]) ** (1 / anos) - 1
-        u0, u1 = anual[0]["utilidad_ctrl"], anual[-1]["utilidad_ctrl"]
+        u0, u1 = anual[0]["utilidad"], anual[-1]["utilidad"]
         if u0 and u0 > 0 and u1 and u1 > 0:
             cagr_util = (u1 / u0) ** (1 / anos) - 1
-    capital_invertido = t["patrimonio"] + t["deuda_neta"]
+    # ROIC después de impuestos sobre patrimonio (controladora) + deuda financiera,
+    # la misma definición que Investidor10 (ver pipeline/validar_br.py)
+    capital_invertido = t["patrimonio_ctrl"] + t["deuda"]
+    nopat = t["ebit"] + t["impuesto"]
     return {
         "ttm_hasta": t["label"],
         "ingresos": t["ingresos"], "utilidad": t["utilidad_ctrl"], "ebit": t["ebit"],
@@ -152,10 +155,10 @@ def indicadores_base(series):
         "m_neto": div(t["utilidad_ctrl"], t["ingresos"]),
         "roe": div(t["utilidad_ctrl"], t["patrimonio_ctrl"]),
         "roa": div(t["utilidad"], t["activos"]),
-        "roic": div(t["ebit"], capital_invertido) if capital_invertido > 0 else None,
+        "roic": div(nopat, capital_invertido) if capital_invertido > 0 else None,
         "dn_ebitda": div(t["deuda_neta"], t["ebitda"]),
         "dn_ebit": div(t["deuda_neta"], t["ebit"]),
-        "dn_pat": div(t["deuda_neta"], t["patrimonio"]),
+        "dn_pat": div(t["deuda_neta"], t["patrimonio_ctrl"]),
         "pas_act": div(t["pasivos"], t["activos"]),
         "liq": div(t["act_corr"], t["pas_corr"]),
         "cagr_ing": cagr, "cagr_util": cagr_util, "cagr_anos": anos,

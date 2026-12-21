@@ -30,11 +30,16 @@ export function metodologia(vista) {
       <li><strong>Utilidad y patrimonio atribuibles a la controladora</strong> para todo lo que es “por acción” (P/U, P/VL, ROE), sin la parte de los socios minoritarios.</li>
       <li><strong>Empresas con varias clases de acciones.</strong> Las acciones comunes y de inversión se ponderan por su valor nominal, igual que en la utilidad por acción que la propia empresa reporta. La capitalización suma cada clase a su propio precio.</li>
       <li><strong>Deuda financiera</strong> es la suma de “otros pasivos financieros” corrientes y no corrientes; la deuda neta le resta la caja.</li>
+      <li><strong>ROIC</strong> es la utilidad operativa menos el impuesto a la renta del periodo, dividida entre el patrimonio más la deuda financiera (la definición que reproduce los valores de Investidor10).</li>
+      <li><strong>Múltiplos de precio.</strong> P/Ventas, P/EBIT y P/Activos usan el precio de la acción por las acciones equivalentes; el valor de empresa (EV) parte del valor de mercado real, sumando cada clase a su precio.</li>
       <li><strong>EBITDA.</strong> Muchas empresas presentan su flujo de efectivo por el método directo y el reporte de SMV no desglosa depreciación y amortización. En esos casos el EBITDA propio queda como no disponible y, si existe, se muestra el de la referencia externa con su marca.</li>
       <li><strong>Dividend yield</strong> usa los dividendos en efectivo cuya fecha de corte cayó en los últimos 12 meses, según el registro de beneficios de la BVL.</li>
       <li><strong>Monedas.</strong> Si una empresa reporta en dólares y cotiza en soles (o al revés) se convierte con el tipo de cambio implícito en la negociación del día en la BVL${m.fx ? ` (hoy S/ ${num(m.fx, 3)} por dólar)` : ''}.</li>
       <li><strong>Nada se estima.</strong> Cuando falta un dato, el indicador aparece como N/D y su panel explica la razón.</li>
     </ul>
+
+    <h2>Validación contra Investidor10</h2>
+    <p>El mismo código que calcula las fichas peruanas se probó con empresas brasileñas —usando solo datos oficiales de su regulador y de su bolsa— y se comparó indicador por indicador con Investidor10. <a href="#/validacion">Ver el resultado de la validación</a>.</p>
 
     <h2>Cómo se actualiza</h2>
     <ul>
