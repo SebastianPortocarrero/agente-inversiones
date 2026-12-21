@@ -255,6 +255,25 @@ def factor_no_listadas(clases, base):
     return por_balance
 
 
+def en_circulacion(base, inscritas, acciones_ref):
+    """Acciones en circulación cuando la empresa (o sus subsidiarias) tiene acciones propias
+    en tesorería: la BVL informa las INSCRITAS, que las incluyen (Credicorp: 94.4 M inscritas,
+    79.4 M en circulación). Se corrige solo si dos fuentes independientes coinciden entre sí
+    (±3%) y se apartan de lo inscrito: la utilidad por acción que la propia empresa reporta a
+    SMV (utilidad ÷ UPA) y las acciones en circulación de la referencia externa."""
+    ultimos = base["trimestres"][-4:]
+    if not acciones_ref or len(ultimos) < 4 or ultimos[-1]["orden"] - ultimos[0]["orden"] != 3:
+        return None
+    utilidad = sum(t["datos"].get("utilidad_ctrl_q") or 0 for t in ultimos)
+    upa = sum(t["datos"].get("eps_q") or 0 for t in ultimos)
+    if utilidad <= 0 or upa <= 0:
+        return None
+    implicitas = utilidad / upa * 1e6
+    if abs(implicitas / acciones_ref - 1) <= 0.03 and abs(acciones_ref / inscritas - 1) > 0.05 and acciones_ref < inscritas:
+        return acciones_ref
+    return None
+
+
 def dps_12m(dividendos, cur, fx):
     """Dividendos en efectivo por acción con fecha de corte en los últimos 12 meses."""
     desde = (HOY - datetime.timedelta(days=365)).isoformat()
@@ -413,6 +432,11 @@ def construir_completo(args):
             acc_eq = acciones_equivalentes(clases, nem)
             if acc_eq:
                 acc_eq *= factor
+            acc_tesoreria = None
+            if acc_eq and len([c for c in clases if c["acciones"]]) == 1 and base:
+                acc_tesoreria = en_circulacion(base, acc_eq, (tv.get(nem) or {}).get("total_shares_outstanding_fundamental"))
+                if acc_tesoreria:
+                    acc_eq = acc_tesoreria
             ref = referencia_tv(tv.get(nem), fx)
 
             fila = {"t": nem, "n": (cot.get("shortName") or "").strip() or nombre_corto(e["companyName"]),
@@ -424,7 +448,10 @@ def construir_completo(args):
                        "sector": fila["sec"], "moneda": cur, "rpj": rpj, "codigo_bvl": e["companyCode"],
                        "isin": (por_valor.get(nem) or {}).get("isin"),
                        "perfil": perfil, "clases": clases, "acc_eq": acc_eq, "mc_pen": r(mc_pen, 2),
-                       "acc_nota": ("No todas las acciones de la empresa cotizan en la BVL; las que no cotizan "
+                       "acc_tesoreria": bool(acc_tesoreria),
+                       "acc_nota": ("Se usan las acciones en circulación (sin las que la empresa o sus subsidiarias "
+                                    "tienen en tesorería), según la utilidad por acción que reporta a SMV."
+                                    if acc_tesoreria else None) or ("No todas las acciones de la empresa cotizan en la BVL; las que no cotizan "
                                     "se incorporan con los datos del balance de SMV "
                                     f"(factor {factor:.2f})." if factor != 1.0 else None),
                        "precio": precio, "resumen_precio": res_h, "hist": hist, "dividendos": divs,
