@@ -1,0 +1,4 @@
+# El sitio y la construcción de datos (BVL/TradingView) usan solo la librería estándar.
+# Estas dos hacen falta para leer y descargar los estados financieros de SMV:
+openpyxl>=3.1
+selenium>=4.20

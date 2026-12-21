@@ -1,5 +1,133 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Agente Inversiones
+# Quipu — fundamentos de la Bolsa de Lima
 
-Created in [T3 Code](https://t3.codes).
+Un sitio al estilo de Investidor10, pero para el mercado peruano: precio, dividendos,
+indicadores fundamentales con su fórmula, estados financieros, comparador y hechos de
+importancia de las empresas que cotizan en la BVL. La información del mercado peruano
+está repartida entre varias fuentes; este proyecto las reúne y las mantiene al día.
+
+> «Quipu» es un nombre de trabajo. Para cambiarlo basta con editar `web/index.html`.
+
+## Qué hace
+
+| | |
+|---|---|
+| **Inicio** | Índices, rankings (dividend yield, P/U, ROE, liquidez), movimiento de la rueda y balances recién presentados |
+| **Acciones** | Listado de todo el mercado, ordenable y filtrable por sector, cobertura y liquidez |
+| **Ficha de empresa** | Cotización histórica, ~35 indicadores (cada uno con fórmula, datos usados, historia y cómo leerlo), resultados, márgenes, flujo de caja, deuda, dividendos, estados financieros trimestrales/anuales, pares del sector, directorio y hechos de importancia |
+| **Comparar** | Hasta 4 acciones lado a lado, con precio en base 100 |
+| **Metodología** | Fuentes, fórmulas, niveles de cobertura y limitaciones |
+
+El precio se consulta **en vivo desde la BVL** cada minuto mientras la página está
+abierta, y los múltiplos (P/U, P/VL, dividend yield…) se recalculan al instante.
+
+## De dónde salen los datos
+
+| Fuente | Qué aporta | Cómo se obtiene |
+|---|---|---|
+| **SMV** (oficial) | Estados financieros trimestrales | Excel oficial del portal, descargado con un navegador automatizado (el firewall de SMV bloquea descargas directas). Se guarda en `data/smv/` como respaldo auditable |
+| **BVL** (oficial) | Precio, histórico, dividendos, acciones por clase y valor nominal, ficha, hechos de importancia | API pública que usa el sitio de la BVL (`dataondemand.bvl.com.pe`) |
+| **TradingView** (referencia) | Contraste de nuestros cálculos y cobertura básica de empresas sin EEFF procesados | Scanner público, siempre marcado como `ref` |
+
+Niveles de cobertura de cada acción:
+
+- **EEFF SMV** — indicadores propios desde estados financieros oficiales, con historia.
+  Hoy 8 empresas (13 acciones contando sus clases): Alicorp, Backus, Cementos Pacasmayo,
+  Cerro Verde, Ferreycorp, Luz del Sur, Cervecería San Juan y UNACEM.
+- **Referencia** — precio y dividendos de la BVL + indicadores externos sin verificar.
+- **Solo precio** — precio y dividendos de la BVL.
+
+## Cómo se actualiza solo
+
+1. Cuando una empresa envía sus estados financieros a la SMV se publica un hecho de
+   importancia (código E05). `pipeline.actualizar` lee esos avisos en la BVL.
+2. Si hay un trimestre nuevo —o una rectificación de uno ya incorporado— lo descarga de
+   SMV, verifica que el archivo sea de esa empresa y periodo, y recalcula.
+3. `pipeline.verificar` comprueba que cada balance cuadre (activos = pasivos + patrimonio).
+4. `pipeline.construir` regenera los datos del sitio.
+
+El flujo `.github/workflows/actualizar.yml` hace todo eso cada día hábil tras el cierre
+de la bolsa y publica el sitio en GitHub Pages. Mientras un balance presentado no esté
+incorporado, la ficha de la empresa lo advierte.
+
+## Uso
+
+```bash
+pip3 install -r requirements.txt          # openpyxl y selenium (solo para SMV)
+
+scripts/servir.sh                         # abre el sitio en http://localhost:8000
+
+python3 -m pipeline.actualizar            # ¿hay balances nuevos? (solo detecta)
+python3 -m pipeline.actualizar --descargar   # …y los incorpora (necesita Google Chrome)
+python3 -m pipeline.verificar             # control de calidad de la base
+python3 -m pipeline.construir             # regenera web/data (≈3 min)
+python3 -m pipeline.construir --rapido    # solo precios
+
+scripts/actualizar_local.sh --publicar    # todo lo anterior + commit y push
+```
+
+### Agregar una empresa a la cobertura completa
+
+```bash
+python3 -m pipeline.agregar VOLCABC1 "VOLCAN COMPAÑIA MINERA S.A.A." --moneda USD
+python3 -m pipeline.verificar && python3 -m pipeline.construir
+```
+
+La razón social debe ser exacta como aparece en el portal de SMV. Descarga 5 años de
+trimestres (≈15 minutos). También se pueden incorporar Excel ya descargados:
+`python3 -m pipeline.importar --desde CARPETA`.
+
+## Publicarlo para que otros lo usen
+
+El sitio es estático (carpeta `web/`), así que sirve en cualquier hosting gratuito.
+Con GitHub Pages:
+
+1. Subir este repositorio a GitHub.
+2. En *Settings → Pages*, elegir **GitHub Actions** como fuente.
+3. Ejecutar una vez el flujo «Actualizar datos y publicar» (pestaña *Actions*).
+
+Si el portal de SMV rechaza las descargas desde los servidores de GitHub, el sitio se
+publica igual y el balance queda marcado como pendiente; en ese caso se corre
+`scripts/actualizar_local.sh --publicar` desde una computadora personal.
+
+## Estructura
+
+```
+pipeline/
+  bvl.py            cliente de la API pública de la BVL
+  tradingview.py    referencia externa
+  smv_fetch.py      descarga del Excel oficial de SMV (Selenium)
+  smv_parser.py     lectura del Excel de SMV por secciones
+  fundamentos.py    trimestres → 12 meses móviles y años; indicadores base
+  actualizar.py     vigilancia de balances nuevos y rectificados
+  agregar.py        alta de una empresa nueva
+  importar.py       incorpora Excel de SMV sueltos y regenera los JSON
+  verificar.py      control de calidad
+  construir.py      genera web/data
+data/
+  cobertura.json    empresas con EEFF de SMV (razón social, tipo, moneda)
+  smv/              Excel oficiales de SMV, por empresa y trimestre
+  fundamentos/      trimestres ya leídos (JSON)
+  estado.json       resultado de la última vigilancia
+web/                sitio estático (HTML + CSS + JS sin dependencias)
+  data/             datos generados: mercado.json, meta.json, accion/{NEMONICO}.json
+```
+
+## Limitaciones conocidas
+
+- Las cotizaciones son las que la BVL publica en su web: sirven para seguir el mercado,
+  no son un servicio de tiempo real con garantía.
+- La API de la BVL y el scanner de TradingView no son servicios con contrato: pueden
+  cambiar sin aviso. Para operar el sitio de forma comercial conviene licenciar los datos.
+- El número de acciones es el inscrito en la BVL y no descuenta acciones en tesorería.
+- El histórico de precios no está ajustado por dividendos ni por acciones liberadas.
+- Bancos, financieras y aseguradoras usan otra plantilla contable en SMV; el lector la
+  reconoce de forma básica pero aún no hay ninguna incorporada ni validada.
+- El EBITDA propio solo existe cuando la empresa presenta el flujo de efectivo por el
+  método indirecto; si no, se muestra el de la referencia externa, marcado.
+
+## Aviso
+
+Proyecto independiente, sin relación con la BVL, la SMV ni TradingView. La información
+es referencial y no constituye una recomendación de inversión.

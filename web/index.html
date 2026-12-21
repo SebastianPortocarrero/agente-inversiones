@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quipu — Fundamentos de la Bolsa de Lima</title>
+  <meta name="description" content="Indicadores fundamentales, precios, dividendos y estados financieros de las empresas que cotizan en la Bolsa de Valores de Lima, calculados desde los EEFF oficiales de la SMV.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231757ac'/%3E%3Cpath d='M5 7h14M8 7v9M12 7v6M16 7v10' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='12' r='1.5' fill='%23fff'/%3E%3Ccircle cx='12' cy='10' r='1.5' fill='%23fff'/%3E%3Ccircle cx='16' cy='14' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script>
+    // Tema elegido por la persona (si eligió uno) antes de pintar, para evitar parpadeo.
+    try { const t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="barra">
+    <div class="barra-int">
+      <a class="marca" href="#/" aria-label="Quipu, inicio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="var(--acento)"/><path d="M5 7h14M8 7v9M12 7v6M16 7v10" stroke="var(--superficie)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="12" r="1.5" fill="var(--superficie)"/><circle cx="12" cy="10" r="1.5" fill="var(--superficie)"/><circle cx="16" cy="14" r="1.5" fill="var(--superficie)"/></svg>
+        Quipu
+      </a>
+      <nav class="nav" aria-label="Principal">
+        <a href="#/" data-ruta="inicio">Inicio</a>
+        <a href="#/acciones" data-ruta="acciones">Acciones</a>
+        <a href="#/comparar" data-ruta="comparar">Comparar</a>
+        <a href="#/metodologia" data-ruta="metodologia">Metodología</a>
+      </nav>
+      <div class="buscador">
+        <input id="buscar" type="search" placeholder="Buscar empresa o nemónico (Alicorp, FERREYC1…)" autocomplete="off" aria-label="Buscar empresa o nemónico" aria-controls="sugerencias">
+        <div id="sugerencias" class="sugerencias" role="listbox"></div>
+      </div>
+      <div id="envivo" class="envivo" title="Origen y hora de las cotizaciones"><i></i><span>Cargando…</span></div>
+      <button id="tema" class="btn-tema" type="button" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
+      </button>
+    </div>
+    <nav class="nav-movil" aria-label="Principal (móvil)">
+      <a href="#/" data-ruta="inicio">Inicio</a>
+      <a href="#/acciones" data-ruta="acciones">Acciones</a>
+      <a href="#/comparar" data-ruta="comparar">Comparar</a>
+      <a href="#/metodologia" data-ruta="metodologia">Metodología</a>
+    </nav>
+  </header>
+
+  <main id="vista"><div class="cargando">Cargando datos del mercado…</div></main>
+
+  <footer class="pie">
+    <div class="pie-int">
+      <div><strong>Quipu</strong> reúne información pública de la Bolsa de Valores de Lima (precios, dividendos, hechos de importancia) y de la Superintendencia del Mercado de Valores (estados financieros). Proyecto independiente, sin vínculo con la BVL ni la SMV.</div>
+      <div>La información es referencial y puede contener errores o retrasos. No es una recomendación de compra o venta. <a href="#/metodologia">Cómo se calculan los indicadores</a></div>
+      <div id="pie-fecha"></div>
+    </div>
+  </footer>
+
+  <div id="panel-fondo" class="panel-fondo"></div>
+  <aside id="panel" class="panel" role="dialog" aria-modal="true" aria-label="Detalle del indicador" tabindex="-1"></aside>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

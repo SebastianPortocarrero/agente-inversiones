@@ -1,0 +1,10 @@
+{
+ "ALICORC1": {"empresa_smv": "ALICORP S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
+ "BACKUSI1": {"empresa_smv": "UNION DE CERVECERIAS PERUANAS BACKUS Y JOHNSTON S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
+ "CPACASC1": {"empresa_smv": "CEMENTOS PACASMAYO S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
+ "CVERDEC1": {"empresa_smv": "SOCIEDAD MINERA CERRO VERDE S.A.A.", "tipo": "Individual", "moneda": "USD"},
+ "FERREYC1": {"empresa_smv": "FERREYCORP S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
+ "LUSURC1": {"empresa_smv": "LUZ DEL SUR S.A.A.", "tipo": "Consolidada", "moneda": "PEN"},
+ "SNJUANC1": {"empresa_smv": "CERVECERIA SAN JUAN S.A.", "tipo": "Consolidada", "moneda": "PEN"},
+ "UNACEMC1": {"empresa_smv": "UNACEM CORP S.A.A.", "tipo": "Consolidada", "moneda": "PEN"}
+}

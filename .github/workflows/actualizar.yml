@@ -1,0 +1,65 @@
+# Mantiene el sitio al día sin intervención:
+#   1. revisa si alguna empresa cubierta presentó un balance nuevo y lo descarga de SMV
+#   2. reconstruye los datos (precios, dividendos, históricos, indicadores)
+#   3. guarda los cambios en el repositorio y publica el sitio en GitHub Pages
+name: Actualizar datos y publicar
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # lunes a viernes 17:30 (Lima), tras el cierre de la BVL
+    - cron: "0 13 * * 6"      # sábados 08:00 (Lima): balances presentados el viernes por la noche
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["web/**", "pipeline/**", "data/cobertura.json", ".github/workflows/actualizar.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Balances nuevos (SMV)
+        # El portal de SMV puede rechazar conexiones desde servidores en la nube. Si falla,
+        # el sitio igual se publica y marca el balance como "pendiente de incorporar";
+        # en ese caso se corre scripts/actualizar_local.sh desde una computadora personal.
+        continue-on-error: true
+        run: python -m pipeline.actualizar --descargar
+
+      - name: Control de calidad de la base
+        run: python -m pipeline.verificar
+
+      - name: Reconstruir datos del sitio
+        run: python -m pipeline.construir
+
+      - name: Guardar cambios
+        run: |
+          git config user.name "quipu-bot"
+          git config user.email "quipu-bot@users.noreply.github.com"
+          git add data web/data
+          git diff --cached --quiet || git commit -m "datos: actualización $(date -u +%F)"
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: publicar
+        uses: actions/deploy-pages@v4
