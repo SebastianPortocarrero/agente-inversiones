@@ -56,7 +56,7 @@
 .heroe { position: relative; display: grid; place-items: center; min-height: min(780px, calc(100svh - var(--alto-barra) - 42px)); overflow: clip; overflow-clip-margin: 420px; color: var(--heroe-tinta);
   background: radial-gradient(90% 75% at 50% 108%, #262c63 0%, transparent 70%), var(--heroe); }
 .heroe canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
-.heroe-int { position: relative; z-index: 2; width: 100%; max-width: 860px; padding: 120px 20px 70px; text-align: center; pointer-events: none; }
+.heroe-int { position: relative; z-index: 2; width: 100%; max-width: 860px; padding: 170px 20px 60px; text-align: center; pointer-events: none; }
 .heroe-int form, .heroe-int a { pointer-events: auto; }
 .heroe h1 { font-size: var(--t-heroe); font-weight: 500; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
 .heroe form { position: relative; z-index: 3; margin: 38px auto 0; max-width: 620px; }
@@ -137,7 +137,7 @@ body[data-vista="inicio"] main { max-width: none; padding: 0 0 60px; }
 @media (max-width: 700px) {
   .barra .pildora span:not(.conteo) { display: none; } .barra .pildora { padding: 0 11px; }
   .barra .der { gap: 2px; } .marca { margin-right: 0; }
-  .heroe { min-height: 0; } .heroe-int { padding: 190px 20px 64px; } .heroe-clave { bottom: 14px; }
+  .heroe { min-height: 0; } .heroe-int { padding: 236px 20px 60px; } .heroe-clave { bottom: 14px; }
   .heroe .campo { height: 60px; padding: 0 7px 0 22px; } .heroe .campo input { font-size: 16px; }
   .heroe .primario { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; } .heroe .primario span { display: none; } .heroe .primario svg { display: block; }
   .sugerencias a { grid-template-columns: 82px minmax(0, 1fr) auto; } .sugerencias .var { display: none; }
