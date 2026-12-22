@@ -247,7 +247,7 @@ export async function empresa(vista, ticker) {
     const gRes = grafico({ tipo: 'barras', titulo: 'Ingresos y utilidades', sub: f.tipo_financiera === 'banco' ? 'Intereses + comisiones + ROF, resultado de operación y utilidad neta' : f.tipo_financiera === 'seguro' ? 'Primas ganadas + ingresos de inversiones, resultado de operación y utilidad neta' : 'Ventas, utilidad operativa y utilidad neta', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
       series: [{ nombre: 'Ingresos', valores: s0.map((x) => x.ingresos) }, { nombre: 'Utilidad operativa', valores: s0.map((x) => x.ebit) }, { nombre: 'Utilidad neta', valores: s0.map((x) => x.utilidad_ctrl) }] });
     const margenes = (s) => [
-      ...(f.financiera ? [] : [{ nombre: 'Margen bruto', valores: s.map((x) => (x.ingresos > 0 ? x.bruta / x.ingresos : null)) }]),
+      ...(f.financiera ? [] : [{ nombre: 'Margen bruto', valores: s.map((x) => (x.ingresos > 0 && !vacio(x.bruta) ? x.bruta / x.ingresos : null)) }]),
       { nombre: 'Margen operativo', color: 'var(--s2)', valores: s.map((x) => (x.ingresos > 0 ? x.ebit / x.ingresos : null)) },
       { nombre: 'Margen neto', color: 'var(--s3)', valores: s.map((x) => (x.ingresos > 0 ? x.utilidad_ctrl / x.ingresos : null)) }];
     const gMar = grafico({ tipo: 'lineas', titulo: 'Márgenes', sub: 'Porcentaje de las ventas', xs: xs0, series: margenes(s0), fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 260 });

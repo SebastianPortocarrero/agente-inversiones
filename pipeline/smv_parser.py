@@ -125,12 +125,24 @@ def leer_cabecera(ruta):
 
 
 def leer_excel(ruta):
-    """Devuelve dict con cabecera (empresa, año, trimestre) y datos en millones."""
+    """Devuelve dict con cabecera (empresa, año, trimestre) y datos en millones.
+
+    Además de "datos" (el trimestre) trae "acumulado" y "acumulado_previo": las mismas cuentas de
+    resultados en lo que va del año y en igual periodo del año anterior (columnas 4 y 5). A veces la
+    columna del trimestre viene mal desde la SMV y el acumulado permite detectarlo y corregirlo."""
     wb = openpyxl.load_workbook(ruta, data_only=True, read_only=True)
     ws = wb[wb.sheetnames[0]]
     filas = [r for r in ws.iter_rows(values_only=True) if r and r[0] is not None]
     wb.close()
 
+    r = _leer_filas(filas)
+    for nombre, col in (("acumulado", 4), ("acumulado_previo", 5)):
+        movidas = [tuple(f[:2]) + (f[col] if len(f) > col else None,) + tuple(f[3:]) for f in filas]
+        r[nombre] = {k: v for k, v in _leer_filas(movidas)["datos"].items() if k.endswith("_q")}
+    return r
+
+
+def _leer_filas(filas):
     cab = _cabecera(filas[:8])
     secciones = {}
     actual = None
@@ -241,7 +253,10 @@ def leer_excel(ruta):
         # ---- Flujo de efectivo (ACUMULADO del año; se discretiza en fundamentos.py)
         "fco_ytd": F.val(TOT_FLUJO, ultima=True, prefijo=True, **OP),
         "capex_ytd": abs(F.val("Compra de Propiedades, Planta y Equipo", **INV))
-                     + abs(F.val("Compra de Activos Intangibles", **INV)),
+                     + abs(F.val("Compra de Activos Intangibles", **INV))
+                     # Volcan puso sus compras en las filas de venta, con signo negativo
+                     or -min(0.0, F.val("Venta de Propiedades, Planta y Equipo", **INV))
+                     - min(0.0, F.val("Venta de Activos Intangibles", **INV)),
         "fci_ytd": F.val(TOT_FLUJO, ultima=True, prefijo=True, **INV),
         "fcf_fin_ytd": F.val(TOT_FLUJO, ultima=True, prefijo=True, **FIN),
         "dividendos_pagados_ytd": abs(F.val("Dividendos Pagados", **FIN)),
@@ -305,7 +320,7 @@ def _datos_financiera(B, R, F, tipo):
     dya = abs(_primera(F, r"depreciacion y amortizacion"))
 
     datos = {
-        "caja": _primera(B, r"^disponibles?$"),
+        "caja": _primera(B, r"^disponibles?$") or _primera(B, r"^efectivo y equivalentes? (de|al) efectivo$"),
         "cxc": 0.0, "inventarios": 0.0, "ppe": B.primero(["Inmuebles, mobiliario y equipo (neto)"]),
         "intangibles": _suma(B, r"^activos intangibles") + _suma(B, r"^plusvalia$"),
         "activo_corriente": B.val("Total Activo Corriente"),

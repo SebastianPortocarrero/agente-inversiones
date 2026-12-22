@@ -50,12 +50,16 @@ def div(a, b):
 
 
 def convertir(monto, de, a, fx):
-    """Convierte entre PEN y USD con el tipo de cambio implícito del día."""
+    """Convierte entre PEN y USD con el tipo de cambio implícito del día. Otra moneda: None."""
     if monto is None or de == a:
         return monto
-    if not fx:
+    if not fx or {de, a} != {"PEN", "USD"}:
         return None
     return monto * fx if (de, a) == ("USD", "PEN") else monto / fx
+
+
+def correcciones():
+    return leer_json(config.CORRECCIONES, {}) or {}
 
 
 def leer_json(ruta, defecto=None):
@@ -145,6 +149,7 @@ def resumen_historia(h):
 # ------------------------------------------------------------------ ficha BVL
 def dividendos_de(valor):
     out = []
+    arreglos = [c for c in correcciones().get("beneficios", []) if c["nemonico"] == valor.get("nemonico")]
     for b in valor.get("listBenefit") or []:
         v = num(b.get("benefitValue"))
         if v is None:
@@ -153,6 +158,10 @@ def dividendos_de(valor):
         out.append({"tipo": tipo, "valor": r(v, 6), "moneda": moneda(b.get("coin")),
                     "acuerdo": b.get("dateAgreement"), "corte": b.get("dateCut"),
                     "registro": b.get("dateRegistry"), "entrega": b.get("dateDelivery")})
+    for d in out:
+        for c in arreglos:
+            if c.get("corte", (d.get("corte") or "")[:10]) == (d.get("corte") or "")[:10] and c.get("si_moneda", d["moneda"]) == d["moneda"]:
+                d.update({k: c[k] for k in ("tipo", "moneda") if k in c})
     out.sort(key=lambda d: d.get("corte") or d.get("acuerdo") or "")
     return out
 
@@ -301,9 +310,10 @@ def dps_12m(dividendos, cur, fx):
             continue
         if desde < d["corte"] <= HOY.isoformat():
             v = convertir(d["valor"], d["moneda"], cur, fx)
-            if v is not None:
-                total += v
-                n += 1
+            if v is None:
+                return None, 0        # pago en una moneda sin tipo de cambio: N/D, no cero
+            total += v
+            n += 1
     return (total if n else 0.0), n
 
 
@@ -344,7 +354,7 @@ def referencia_tv(tv, fx):
         "roic": pct("return_on_invested_capital"),
         "m_bruto": pct("gross_margin"), "m_ebit": pct("operating_margin"), "m_neto": pct("net_margin"),
         "liq": tv.get("current_ratio"), "deuda_pat": tv.get("debt_to_equity"),
-        "dn_ebitda": div(tv.get("net_debt"), tv.get("ebitda")),
+        "dn_ebitda": div(tv.get("net_debt"), tv.get("ebitda")) if (tv.get("ebitda") or 0) > 0 else None,
         "moneda_fund": mon_f,
         "ingresos": div(tv.get("total_revenue_ttm"), 1e6), "utilidad": div(tv.get("net_income_ttm"), 1e6),
         "ebitda": div(tv.get("ebitda"), 1e6), "activos": div(tv.get("total_assets"), 1e6),
@@ -387,15 +397,28 @@ def fila_precio(cot):
             "monto_hoy": num(cot.get("negotiatedNationalAmount")) if ult else 0}
 
 
-def multiplos(p, lpa, vpa, dps):
+def yield_vigente(p, dps, fecha, uc):
+    """¿El precio sirve para medir el dividend yield? No, si la acción no se negocia desde hace más
+    de un año antes del último corte, o si el precio es anterior a un pago enorme (saldrían yields
+    de 80% o 200%). La misma regla está en web/js/formato.js."""
+    if not dps or not p or not uc:
+        return True
+    if not fecha:
+        return False
+    dias = (datetime.date.fromisoformat(uc[:10]) - datetime.date.fromisoformat(fecha[:10])).days
+    return dias <= 0 or (dias <= 365 and dps / p <= 0.25)
+
+
+def multiplos(p, lpa, vpa, dps, vigente=True):
     return {"pl": r(div(p, lpa)) if lpa and lpa > 0 else None,
             "pvp": r(div(p, vpa)) if vpa and vpa > 0 else None,
-            "dy": r(div(dps, p)) if dps is not None else None}
+            "dy": r(div(dps, p)) if dps is not None and vigente else None}
 
 
 def construir_completo(args):
     cobertura = leer_json(config.COBERTURA, {})
     estado = leer_json(config.ESTADO, {})
+    arreglo = {"acciones_circulacion": {}, "sin_referencia": {}, "sin_morosidad": {}, **correcciones()}
     print("BVL: cotizaciones y emisores…")
     cots = {c["nemonico"]: c for c in bvl.cotizaciones()}
     fx = bvl.tipo_cambio(cots.values()) or (leer_json(os.path.join(config.WEB_DATA, "meta.json"), {}) or {}).get("fx")
@@ -428,7 +451,10 @@ def construir_completo(args):
         # series A/B) comparten la cobertura SMV, cada una con su propia base por acción.
         ticker_base = next((t for t in e["stock"] if t in cobertura), None)
         base = fundamentos.cargar(ticker_base) if ticker_base else None
-        factor = factor_no_listadas(clases, base)
+        verificadas = arreglo["acciones_circulacion"].get(ticker_base) if base else None
+        if verificadas and verificadas.get("hasta") and base["trimestres"][-1]["label"] != verificadas["hasta"]:
+            verificadas = None                 # solo valía para ese balance
+        factor = 1.0 if verificadas else factor_no_listadas(clases, base)
         mc_pen = capitalizacion(clases, fx)
         if mc_pen is not None:
             mc_pen *= factor     # las comunes no listadas se valoran en proporción a su nominal
@@ -439,8 +465,11 @@ def construir_completo(args):
             circulacion = en_circulacion(base, listadas[0]["acciones"],
                                          (tv.get(listadas[0]["nemonico"]) or {}).get("total_shares_outstanding_fundamental"))
         en_calle = circulacion / listadas[0]["acciones"] if circulacion else 1.0
+        if verificadas:
+            inscritas = acciones_equivalentes(clases, ticker_base)
+            en_calle = verificadas["millones"] * 1e6 / inscritas if inscritas else 1.0
         if mc_pen is not None:
-            mc_pen *= en_calle
+            mc_pen *= 1.0 if verificadas and verificadas.get("hasta") else en_calle   # las nuevas ya cotizan
         por_valor = {v.get("nemonico"): v for v in ficha.get("listValue") or []}
         perfil = {
             "descripcion": (ficha.get("esActDescription") or "").strip(),
@@ -470,8 +499,11 @@ def construir_completo(args):
             acc_eq = acciones_equivalentes(clases, comun or nem)
             if acc_eq:
                 acc_eq *= factor * en_calle
-            acc_tesoreria = bool(acc_eq and circulacion)
-            ref = referencia_tv(tv.get(nem), fx)
+            acc_tesoreria = bool(acc_eq and (circulacion or verificadas))
+            ref = None if nem in arreglo["sin_referencia"] else referencia_tv(tv.get(nem), fx)
+            uc = max((d["corte"][:10] for d in divs if d["tipo"] == "efectivo" and d.get("corte")
+                      and d["corte"][:10] <= HOY.isoformat()), default=None)
+            vigente = yield_vigente(precio["p"], dps, precio["f"], uc)
             mc_nem = mc_pen
             if not base and ref and ref["mc"] and ref["pvp"] and ref["patrimonio"] and abs(ref["mc"] / ref["patrimonio"] / ref["pvp"] - 1) <= 0.2:
                 mc_nem = ref["mc"]      # la BVL cuenta también las acciones en tesorería (Southern Copper)
@@ -479,14 +511,14 @@ def construir_completo(args):
             fila = {"t": nem, "n": (cot.get("shortName") or "").strip() or nombre_corto(e["companyName"]),
                     "e": e["companyName"].strip(), "sec": e.get("sectorDescription", "").strip(),
                     "cur": cur, **{k: precio[k] for k in ("p", "pa", "ch", "f")},
-                    "mc": r(mc_nem, 1), "dps": r(dps, 6), "ndiv": n_div,
+                    "mc": r(mc_nem, 1), "dps": r(dps, 6), "ndiv": n_div, "uc": uc,
                     **{k: res_h.get(k) for k in ("v1m", "v12", "vytd", "liqd", "max52", "min52")}}
             detalle = {"ticker": nem, "empresa": e["companyName"].strip(), "nombre": fila["n"],
                        "sector": fila["sec"], "moneda": cur, "rpj": rpj, "codigo_bvl": e["companyCode"],
                        "isin": (por_valor.get(nem) or {}).get("isin"),
                        "perfil": perfil, "clases": clases, "acc_eq": acc_eq, "mc_pen": r(mc_nem, 2),
                        "acc_tesoreria": acc_tesoreria,
-                       "acc_nota": ("Se usan las acciones en circulación (sin las que la empresa o sus subsidiarias "
+                       "acc_nota": (f"Acciones en circulación: {verificadas['fuente']}." if verificadas else None) or ("Se usan las acciones en circulación (sin las que la empresa o sus subsidiarias "
                                     "tienen en tesorería), según la utilidad por acción que reporta a SMV."
                                     if acc_tesoreria else None) or ("No todas las acciones de la empresa cotizan en la BVL; las que no cotizan "
                                     "se incorporan con los datos del balance de SMV "
@@ -495,6 +527,9 @@ def construir_completo(args):
                        "dps12": r(dps, 6), "ref": ref, "fx": fx, "generado": HOY.isoformat()}
 
             series = fundamentos.construir(base) if base and base["trimestres"] else None
+            if series and ticker_base in arreglo["sin_morosidad"]:
+                for x in series["trimestres"] + series["ttm"] + series["anual"]:
+                    x["cartera_atrasada"] = None
             if series and series["ttm"] and acc_eq and fila["p"]:    # hacen falta 4 trimestres seguidos
                 ib = fundamentos.indicadores_base(series)
                 mon_e = series["moneda"]
@@ -531,7 +566,7 @@ def construir_completo(args):
                 if series["financiera"]:
                     # bancos y aseguradoras: sin deuda financiera, EBITDA ni capital de trabajo
                     fila.update({k: None for k in ("roic", "m_bruto", "dn_ebitda", "dn_ebit", "liq", "ev_ebit", "ev_ebitda")})
-                fila.update(multiplos(fila["p"], lpa, vpa, dps))
+                fila.update(multiplos(fila["p"], lpa, vpa, dps, vigente))
                 detalle.update({"cobertura": "smv", "fund": series,
                                 "verificacion": verificar(fila, ref),
                                 "hechos": hechos_de(rpj) if rpj else [],
@@ -539,6 +574,12 @@ def construir_completo(args):
                                 "pendientes": (estado.get("pendientes") or {}).get(ticker_base, [])})
             elif ref and (ref.get("pl") or ref.get("pvp") or ref.get("roe") is not None):
                 p_tv = ref.get("precio") or fila["p"]
+                # Capitalización al precio de la BVL: la de TradingView a veces es de otro día o de otra bolsa
+                propia = convertir((ref["acciones"] or 0) * fila["p"] / 1e6, cur, "PEN", fx)
+                if ref["mc"] and propia and ref["moneda_fund"] == "PEN" and abs(propia / ref["mc"] - 1) <= 0.1:
+                    ref["mc"] = propia
+                    fila["mc"], detalle["mc_pen"] = r(propia, 1), r(propia, 2)
+                    ref["precio_mc"] = fila["p"]
                 lpa = div(p_tv, ref["pl"]) if ref.get("pl") else None
                 vpa = div(p_tv, ref["pvp"]) if ref.get("pvp") else None
                 fila.update({"cob": "ref", "lpa": r(lpa, 5), "vpa": r(vpa, 5),
@@ -549,13 +590,13 @@ def construir_completo(args):
                              "psr": r(ref.get("psr")),
                              "ing": r(convertir(ref.get("ingresos"), ref["moneda_fund"], "PEN", fx), 1),
                              "util": r(convertir(ref.get("utilidad"), ref["moneda_fund"], "PEN", fx), 1)})
-                fila.update(multiplos(fila["p"], lpa, vpa, dps))
+                fila.update(multiplos(fila["p"], lpa, vpa, dps, vigente))
                 if fila["mc"] is None and tv.get(nem, {}).get("market_cap_basic"):
                     fila["mc"] = r(tv[nem]["market_cap_basic"] / 1e6, 1)
                 detalle["cobertura"] = "ref"
             else:
                 fila.update({"cob": "min"})
-                fila.update(multiplos(fila["p"], None, None, dps))
+                fila.update(multiplos(fila["p"], None, None, dps, vigente))
                 detalle["cobertura"] = "min"
             detalle["snapshot"] = fila
             salidas.append((fila, detalle))

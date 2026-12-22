@@ -2,7 +2,7 @@
 // Con cobertura SMV todo sale de los EEFF oficiales + precio BVL; cada indicador lleva
 // su fórmula, los datos de entrada usados y su serie histórica. Nada se estima: si falta
 // un dato el indicador queda en N/D con la razón.
-import { num, pct, veces, dinero, millones, vacio, tipoEeff } from './formato.js';
+import { num, pct, veces, dinero, millones, vacio, tipoEeff, yieldVigente } from './formato.js';
 
 const div = (a, b) => (vacio(a) || vacio(b) || b === 0 ? null : a / b);
 const pos = (v) => (!vacio(v) && v > 0 ? v : null);
@@ -82,6 +82,8 @@ function precioAlCierre(hist, label) {
 const NO_APLICA = new Set(['ev_ebitda', 'ev_ebit', 'p_ebit', 'p_ebitda', 'p_capgiro', 'p_acn', 'p_fcl', 'roic', 'roce',
   'm_ebitda', 'rot_activos', 'dn_pat', 'dn_ebitda', 'dn_ebit', 'db_pat', 'cobertura', 'liq', 'acida']);
 
+const dyVigente = ({ snapshot: s = {}, dps12 }) => yieldVigente(s.p, dps12, s.f, s.uc);
+
 export function calcular(a, precio) {
   return a.cobertura === 'smv' ? conSmv(a, precio) : conReferencia(a, precio);
 }
@@ -127,8 +129,8 @@ function conSmv(a, p) {
   add('pvp', 'Valuación', 'P/VL', pos(vpa) ? div(p, vpa) : null, 'x', 'Precio ÷ Valor en libros por acción',
     [['Precio', dinero(p, cur)], ['Valor en libros por acción', dinero(vpa, cur, 3)]],
     conPrecio((x, px) => { const v = porAccion(x.patrimonio_ctrl); return pos(v) ? px / v : null; }), { nota: histNota });
-  add('dy', 'Valuación', 'Dividend Yield', div(dps, p), '%', 'Dividendos por acción (12 meses) ÷ Precio',
-    [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio', dinero(p, cur)]], null, { fuente: 'Registro de beneficios BVL · precio BVL' });
+  add('dy', 'Valuación', 'Dividend Yield', dyVigente(a) ? div(dps, p) : null, '%', 'Dividendos por acción (12 meses) ÷ Precio',
+    [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio', dinero(p, cur)]], null, { fuente: 'Registro de beneficios BVL · precio BVL', nota: dyVigente(a) ? '' : 'N/D: la acción no se negocia desde hace mucho, así que su precio no sirve para medirlo.' });
   add('payout', 'Valuación', 'Payout', pos(lpa) ? div(dps, lpa) : null, '%', 'Dividendos por acción ÷ Utilidad por acción',
     [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Utilidad por acción', dinero(lpa, cur, 3)]], null);
   add('psr', 'Valuación', 'P/Ventas', div(mc, pos(t.ingresos)), 'x', 'Precio × acciones ÷ Ingresos (12 meses)',
@@ -255,9 +257,9 @@ function conSmv(a, p) {
       const ingOp = (x) => (vacio(x.margen_fin) ? null : x.margen_fin + (x.comisiones || 0) + (x.rof || 0));
       fin('nim', 'Banca', 'Margen financiero / Activos', div(t.margen_fin, t.activos), '%', 'Margen financiero (12 meses) ÷ Activos totales',
         [['Margen financiero', M(t.margen_fin)], ['Activos', M(t.activos)]], serieTTM((x) => div(x.margen_fin, x.activos)));
-      fin('morosidad', 'Banca', 'Morosidad', div(t.cartera_atrasada, pos(t.creditos)), '%', '(Créditos vencidos + en cobranza judicial) ÷ Cartera de créditos',
+      fin('morosidad', 'Banca', 'Morosidad', div(t.cartera_atrasada, pos(t.creditos)), '%', '(Créditos vencidos + en cobranza judicial) ÷ Cartera de créditos neta de provisiones',
         [['Cartera atrasada', M(t.cartera_atrasada)], ['Cartera de créditos', M(t.creditos)]], serieQ((x) => div(x.cartera_atrasada, pos(x.creditos))));
-      fin('costo_riesgo', 'Banca', 'Costo de riesgo', div(t.provisiones, pos(t.creditos)), '%', 'Provisiones por créditos (12 meses) ÷ Cartera de créditos',
+      fin('costo_riesgo', 'Banca', 'Costo de riesgo', div(t.provisiones, pos(t.creditos)), '%', 'Provisiones por créditos (12 meses) ÷ Cartera de créditos neta de provisiones',
         [['Provisiones', M(t.provisiones)], ['Cartera de créditos', M(t.creditos)]], serieTTM((x) => div(x.provisiones, pos(x.creditos))));
       fin('eficiencia', 'Banca', 'Ratio de eficiencia', div(t.g_admin, pos(ingOp(t))), '%', 'Gastos de administración ÷ (Margen financiero + Comisiones + ROF)',
         [['Gastos de administración', M(t.g_admin)], ['Margen financiero', M(t.margen_fin)], ['Comisiones', M(t.comisiones)], ['ROF', M(t.rof)]],
@@ -282,7 +284,7 @@ function conReferencia(a, p) {
   const r = a.ref || {}, cur = a.moneda, s = a.snapshot || {};
   const I = [];
   const F = 'TradingView (referencia externa) · precio BVL';
-  const add = (key, grupo, nombre, valor, fmt, formula, extra = {}) => I.push({
+  const add = (key, grupo, nombre, valor, fmt, formula, extra = {}) => (r.sector === 'Finance' && NO_APLICA.has(key)) || I.push({
     key, grupo, nombre, valor: vacio(valor) ? null : valor, fmt, formula, entradas: [], serie: null,
     mide: TEXTOS[key]?.[0], lectura: TEXTOS[key]?.[1], fuente: F, externo: true, ...extra,
   });
@@ -290,13 +292,13 @@ function conReferencia(a, p) {
   // Lo que TradingView no publica se calcula con sus propios montos (todos en r.moneda_fund).
   // La capitalización sigue al precio en vivo, igual que en las fichas con EEFF de SMV.
   const M = (v) => millones(v, r.moneda_fund);
-  const mc = vacio(r.mc) ? null : r.mc * (r.precio && p ? p / r.precio : 1);
+  const mc = vacio(r.mc) ? null : r.mc * (p && (r.precio_mc || r.precio) ? p / (r.precio_mc || r.precio) : 1);
   const ev = vacio(mc) || vacio(r.deuda_neta) ? null : mc + r.deuda_neta;
   const acn = vacio(r.act_corr) || vacio(r.pasivos) ? null : r.act_corr - r.pasivos;
   const operativa = r.sector !== 'Finance';
   // Control: los montos deben reproducir el P/VL que la propia fuente publica. En algunos fideicomisos
   // mezcla monedas y no cuadra; ahí no se calcula nada con ellos.
-  const pvlMontos = div(r.precio && r.mc, pos(r.patrimonio));
+  const pvlMontos = div(mc, pos(r.patrimonio));
   const cuadra = pos(r.pvp) && pos(pvlMontos) && Math.abs(pvlMontos / r.pvp - 1) <= 0.2;
   const calc = (key, grupo, nombre, valor, fmt, formula, entradas, extra) => {
     if (cuadra && (operativa || !NO_APLICA.has(key))) add(key, grupo, nombre, valor, fmt, formula, { entradas, fuente: 'Calculado por Quipu con montos de TradingView (sin verificar) · precio BVL', ...extra });
@@ -306,7 +308,7 @@ function conReferencia(a, p) {
     add('pl', 'Valuación', 'P/U', pos(s.lpa) ? div(p, s.lpa) : null, 'x', 'Precio ÷ Utilidad por acción (12 meses)');
     add('pvp', 'Valuación', 'P/VL', pos(s.vpa) ? div(p, s.vpa) : null, 'x', 'Precio ÷ Valor en libros por acción');
   }
-  add('dy', 'Valuación', 'Dividend Yield', div(dps, p), '%', 'Dividendos por acción (12 meses) ÷ Precio', { externo: false, fuente: 'Registro de beneficios BVL · precio BVL', entradas: [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio', dinero(p, cur)]] });
+  add('dy', 'Valuación', 'Dividend Yield', dyVigente(a) ? div(dps, p) : null, '%', 'Dividendos por acción (12 meses) ÷ Precio', { externo: false, fuente: 'Registro de beneficios BVL · precio BVL', entradas: [['Dividendos 12 meses', dinero(dps, cur, 4)], ['Precio', dinero(p, cur)]] });
   if (a.cobertura === 'ref') {
     add('payout', 'Valuación', 'Payout', pos(s.lpa) ? div(dps, s.lpa) : null, '%', 'Dividendos por acción ÷ Utilidad por acción');
     add('psr', 'Valuación', 'P/Ventas', r.psr, 'x', 'Capitalización ÷ Ingresos');
@@ -323,7 +325,7 @@ function conReferencia(a, p) {
     add('roic', 'Rentabilidad', 'ROIC', r.roic, '%', 'Utilidad neta ÷ (Patrimonio + Deuda), según TradingView', { nota: 'TradingView lo calcula distinto que Quipu: no conviene compararlo con el ROIC de las empresas con balance de la SMV.' });
     const empleado = vacio(r.act_corr) || vacio(r.cap_giro) ? null : r.activos - (r.act_corr - r.cap_giro);
     calc('roce', 'Rentabilidad', 'ROCE', div(r.ebit, pos(empleado)), '%', 'Utilidad operativa ÷ (Activos totales − Pasivo corriente)', [['Utilidad operativa', M(r.ebit)], ['Activos − Pasivo corriente', M(empleado)]]);
-    add('m_bruto', 'Rentabilidad', 'Margen bruto', r.m_bruto, '%', 'Utilidad bruta ÷ Ingresos');
+    add('m_bruto', 'Rentabilidad', 'Margen bruto', r.m_bruto >= r.m_ebit ? r.m_bruto : null, '%', 'Utilidad bruta ÷ Ingresos');
     add('m_ebit', 'Rentabilidad', 'Margen operativo', r.m_ebit, '%', 'Utilidad operativa ÷ Ingresos');
     add('m_neto', 'Rentabilidad', 'Margen neto', r.m_neto, '%', 'Utilidad neta ÷ Ingresos');
     calc('m_ebitda', 'Rentabilidad', 'Margen EBITDA', div(r.ebitda, pos(r.ingresos)), '%', 'EBITDA ÷ Ingresos', [['EBITDA', M(r.ebitda)], ['Ingresos', M(r.ingresos)]]);

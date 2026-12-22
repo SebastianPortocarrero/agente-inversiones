@@ -81,7 +81,8 @@ def regenerar(cobertura, tickers=None):
             trimestres.append({"anio": cab["anio"], "trimestre": cab["trimestre"],
                                "label": f"{cab['trimestre']}T{cab['anio']}",
                                "orden": cab["anio"] * 4 + cab["trimestre"] - 1,
-                               "datos": r["datos"]})
+                               "datos": r["datos"], "acumulado": r["acumulado"],
+                               "acumulado_previo": r["acumulado_previo"]})
         trimestres.sort(key=lambda t: t["orden"])
         salida = {"ticker": ticker, "empresa": meta["empresa_smv"], "tipo_eeff": meta["tipo"],
                   "moneda": meta["moneda"],

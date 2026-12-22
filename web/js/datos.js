@@ -1,4 +1,6 @@
 // Carga de datos del sitio + cotizaciones en vivo directo desde la API pública de la BVL.
+import { yieldVigente } from './formato.js';
+
 const BVL = 'https://dataondemand.bvl.com.pe/v1';
 const INTERVALO_MS = 60000;
 
@@ -19,6 +21,7 @@ async function json(url) {
 export async function iniciar() {
   const [mercado, meta] = await Promise.all([json('data/mercado.json'), json('data/meta.json')]);
   estado.mercado = mercado.acciones;
+  estado.mercado.forEach((f) => { f.p0 = f.p; });
   estado.meta = meta;
   estado.porTicker = new Map(estado.mercado.map((f) => [f.t, f]));
   refrescarCotizaciones();
@@ -41,7 +44,14 @@ export function recalcular(f) {
   const pos = (v) => typeof v === 'number' && v > 0;
   f.pl = pos(f.lpa) && pos(f.p) ? f.p / f.lpa : null;
   f.pvp = pos(f.vpa) && pos(f.p) ? f.p / f.vpa : null;
-  f.dy = pos(f.p) && typeof f.dps === 'number' ? f.dps / f.p : null;
+  f.dy = pos(f.p) && typeof f.dps === 'number' && yieldVigente(f.p, f.dps, f.f, f.uc) ? f.dps / f.p : null;
+  // Capitalización, P/Ventas y EV/EBITDA también siguen al precio (la deuda no cambia con él)
+  const b = (f.base ||= { p: f.p0, mc: f.mc, psr: f.psr, ev: f.ev_ebitda, dn: f.dn_ebitda });
+  if (!pos(b.p) || !pos(f.p)) return;
+  const k = f.p / b.p;
+  if (pos(b.mc)) f.mc = b.mc * k;
+  if (pos(b.psr)) f.psr = b.psr * k;
+  if (pos(b.ev) && typeof b.dn === 'number') f.ev_ebitda = (b.ev - b.dn) * k + b.dn;
 }
 
 let enCurso = false;

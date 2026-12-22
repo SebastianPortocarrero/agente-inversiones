@@ -21,6 +21,7 @@ TOLERANCIA = 0.005
 
 def main():
     cobertura = json.load(open(config.COBERTURA, encoding="utf-8"))
+    correcciones = json.load(open(config.CORRECCIONES, encoding="utf-8"))["acciones_circulacion"]
     errores, avisos = [], []
     for ticker in sorted(cobertura):
         base = fundamentos.cargar(ticker)
@@ -40,6 +41,15 @@ def main():
             if previo is not None and t["orden"] - previo != 1:
                 avisos.append(f"{ticker}: falta(n) {t['orden'] - previo - 1} trimestre(s) antes de {t['label']}")
             previo = t["orden"]
+        for q in fundamentos.construir(base)["trimestres"]:
+            if q.get("corregido"):
+                avisos.append(f"{ticker} {q['label']}: la columna del trimestre no cuadra con el acumulado; se usó el acumulado")
+        verificadas = correcciones.get(ticker)
+        ac = base["trimestres"][-1].get("acumulado") or {}
+        if verificadas and ac.get("eps_q") and ac.get("utilidad_q"):
+            dif = min(abs(ac[k] / ac["eps_q"] / verificadas["millones"] - 1) for k in ("utilidad_q", "utilidad_ctrl_q"))
+            if dif > 0.05:
+                avisos.append(f"{ticker}: las acciones verificadas a mano ({verificadas['millones']} M) se apartan {dif:.0%} de la utilidad por acción reportada; revisar data/correcciones.json")
         series = fundamentos.construir(base)
         print(f"  {ticker:10s} {len(base['trimestres']):3d} trimestres · {len(series['ttm']):2d} ventanas de 12 meses · "
               f"{len(series['anual'])} años completos · hasta {base['trimestres'][-1]['label']}")

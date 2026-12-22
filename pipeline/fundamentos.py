@@ -46,8 +46,60 @@ def cargar(ticker):
         return json.load(f)
 
 
+def _coherente(a, b, ingresos):
+    """¿Dos versiones de una misma cifra coinciden? (2%, sin contar diferencias ínfimas)"""
+    return abs(a - b) <= max(0.02 * max(abs(a), abs(b)), 0.002 * abs(ingresos or 0), 0.02)
+
+
+def corregir_trimestre(t, previo):
+    """Datos del trimestre, contrastando la columna de 3 meses con el acumulado del año.
+
+    La SMV publica a veces mal la columna del trimestre (el año entero en vez del 4T, un signo o un
+    importe equivocado) aunque el acumulado esté bien. Si la UTILIDAD del trimestre no es la
+    diferencia entre acumulados, se usan esas diferencias. Si solo cambian los ingresos o el EBIT,
+    es una reclasificación (Alicorp, AENZA) y la columna del trimestre es la correcta."""
+    d, ac = t["datos"], t.get("acumulado")
+    if not ac:
+        return d
+    if t["trimestre"] == 1:
+        dif = dict(ac)
+    elif previo is not None and previo.get("acumulado"):
+        dif = {k: v - previo["acumulado"].get(k, 0.0) for k, v in ac.items()}
+    else:
+        return d
+    if _coherente(d["utilidad_ctrl_q"], dif["utilidad_ctrl_q"], ac["ingresos_q"]):
+        return d
+    return {**d, **{k: v for k, v in dif.items() if not k.startswith("eps")}, "corregido": True}
+
+
 def _r(v, n=3):
     return None if v is None else round(v, n)
+
+
+def doce_meses(por_orden, orden, suma):
+    """Resultados de 12 meses por la vía contable habitual: acumulado del año + año anterior completo
+    − acumulado del año anterior (tal como lo presenta el propio reporte más reciente, así una
+    reexpresión no mezcla criterios). Devuelve solo lo que se aparta de la suma de 4 trimestres."""
+    t = por_orden[orden]
+    ac, previo = t.get("acumulado"), t.get("acumulado_previo")
+    if not ac:
+        return {}
+    if t["trimestre"] == 4:
+        total = dict(ac)
+    else:
+        cierre = por_orden.get(orden - t["trimestre"])
+        if not cierre or not cierre.get("acumulado") or not previo or not previo.get("ingresos_q") and ac.get("ingresos_q"):
+            return {}
+        total = {k: v + cierre["acumulado"].get(k, 0.0) - previo.get(k, 0.0) for k, v in ac.items()}
+    ingresos = total["ingresos_q"]
+    if all(_coherente(total[k], suma[a] or 0.0, ingresos) for k, a in
+           (("ingresos_q", "ingresos"), ("ebit_q", "ebit"), ("utilidad_ctrl_q", "utilidad_ctrl"))):
+        return {}
+    out = {alias: total.get(k, 0.0) for k, alias in RESULTADOS.items()}
+    out.update({alias: total[k] for k, alias in FIN_FLUJOS.items() if k in total})
+    out["bruta"] = out["ingresos"] - out["costo"] if out["costo"] or t["datos"].get("es_financiera") else None
+    out["ebitda"] = out["ebit"] + suma["dya"] if suma.get("dya") is not None else None
+    return out
 
 
 def construir(base):
@@ -58,7 +110,8 @@ def construir(base):
 
     trimestres = []
     for t in crudos:
-        d = t["datos"]
+        anterior = por_orden.get(t["orden"] - 1) if t["trimestre"] > 1 else None
+        d = corregir_trimestre(t, anterior)
         q = {"label": t["label"], "anio": t["anio"], "tri": t["trimestre"], "orden": t["orden"]}
         for k, alias in RESULTADOS.items():
             q[alias] = d.get(k, 0.0)
@@ -66,7 +119,12 @@ def construir(base):
             q[alias] = d.get(k, 0.0)
         for k, alias in {**FIN_FLUJOS, **FIN_BALANCE}.items():
             q[alias] = d.get(k)
-        q["bruta"] = q["ingresos"] - q["costo"]
+        # Sin costo de ventas reportado (holdings, servicios) no hay margen bruto que mostrar
+        q["bruta"] = q["ingresos"] - q["costo"] if q["costo"] or d.get("es_financiera") else None
+        if not q["cartera_atrasada"]:
+            q["cartera_atrasada"] = None      # sin desglose de la cartera no es morosidad cero
+        if d.get("corregido"):
+            q["corregido"] = True
         q["deuda"] = d.get("deuda_fin_corriente", 0.0) + d.get("deuda_fin_no_corriente", 0.0)
         q["deuda_cp"] = d.get("deuda_fin_corriente", 0.0)
         q["deuda_neta"] = q["deuda"] - q["caja"]
@@ -80,8 +138,10 @@ def construir(base):
                 q[alias] = d.get(k, 0.0) - previo["datos"].get(k, 0.0)
             else:
                 q[alias] = None   # falta el trimestre anterior: no se puede discretizar
-        if not reporta_dya:
-            q["dya"] = None       # flujo por método directo: SMV no desglosa D&A
+        if not reporta_dya or not d.get("dya_ytd") or (q["dya"] is not None and q["dya"] <= 0):
+            q["dya"] = None       # método directo (SMV no desglosa D&A) o acumulado incoherente
+        if t["trimestre"] > 1 and previo is not None and not previo["datos"].get("dya_ytd"):
+            q["dya"] = None       # el trimestre anterior no la informó: la resta sería el año entero
         q["fcl"] = (q["fco"] - q["capex"]) if q["fco"] is not None and q["capex"] is not None else None
         q["ebitda"] = (q["ebit"] + q["dya"]) if q["dya"] is not None else None
         trimestres.append(q)
@@ -101,6 +161,7 @@ def construir(base):
         p = {"label": ultimo["label"], "orden": ultimo["orden"]}
         for campo in SUMABLES:
             p[campo] = sumar(ventana, campo)
+        p.update(doce_meses(por_orden, ultimo["orden"], p))
         for campo in foto:
             p[campo] = ultimo[campo]
         ttm.append(p)
@@ -115,6 +176,7 @@ def construir(base):
         a = {"label": str(anio), "anio": anio}
         for campo in SUMABLES:
             a[campo] = sumar(ventana, campo)
+        a.update(doce_meses(por_orden, cierre["orden"], a))
         for campo in foto:
             a[campo] = cierre[campo]
         anual.append(a)
@@ -165,7 +227,7 @@ def indicadores_base(series):
         "m_ebit": div(t["ebit"], t["ingresos"]),
         "m_ebitda": div(t["ebitda"], t["ingresos"]),
         "m_neto": div(t["utilidad_ctrl"], t["ingresos"]),
-        "roe": div(t["utilidad_ctrl"], t["patrimonio_ctrl"]),
+        "roe": div(t["utilidad_ctrl"], t["patrimonio_ctrl"]) if t["patrimonio_ctrl"] > 0 else None,
         "roa": div(t["utilidad"], t["activos"]),
         "roic": div(nopat, capital_invertido) if capital_invertido > 0 else None,
         "dn_ebitda": div(t["deuda_neta"], t["ebitda"]),

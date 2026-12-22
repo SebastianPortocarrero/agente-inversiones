@@ -7,6 +7,7 @@ SMV_DIR = os.path.join(DATA, "smv")                  # Excel oficiales de SMV: s
 FUND_DIR = os.path.join(DATA, "fundamentos")         # trimestres ya parseados: fundamentos/{TICKER}.json
 CACHE_DIR = os.path.join(DATA, "cache")              # respuestas crudas de BVL (no se versiona)
 COBERTURA = os.path.join(DATA, "cobertura.json")     # empresas con EEFF de SMV incorporados
+CORRECCIONES = os.path.join(DATA, "correcciones.json")   # datos verificados a mano, con su respaldo
 ESTADO = os.path.join(DATA, "estado.json")           # bitácora de la última actualización
 WEB_DATA = os.path.join(RAIZ, "web", "data")         # JSON que consume el sitio
 

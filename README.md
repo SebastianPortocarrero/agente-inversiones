@@ -143,6 +143,7 @@ pipeline/
   construir.py      genera web/data
 data/
   cobertura.json    empresas con EEFF de SMV (razón social, tipo, moneda)
+  correcciones.json datos que una fuente publica mal, verificados a mano y con su respaldo (acciones en circulación, dividendos)
   smv/              Excel oficiales de SMV, por empresa y trimestre
   fundamentos/      trimestres ya leídos (JSON)
   estado.json       resultado de la última vigilancia
@@ -166,8 +167,10 @@ web/                sitio estático (HTML + CSS + JS sin dependencias)
   no son un servicio de tiempo real con garantía.
 - La API de la BVL y el scanner de TradingView no son servicios con contrato: pueden
   cambiar sin aviso. Para operar el sitio de forma comercial conviene licenciar los datos.
-- El número de acciones es el inscrito en la BVL. Las acciones propias en tesorería se descuentan solo cuando la utilidad por acción
-  de SMV y la referencia externa coinciden (Credicorp, Buenaventura).
+- El número de acciones es el inscrito en la BVL, salvo donde se comprobó que hay acciones en tesorería o sin inscribir
+  (`data/correcciones.json`). `pipeline.verificar` avisa si dejan de coincidir con la utilidad por acción de la SMV.
+- Si la columna del trimestre de un Excel de SMV no cuadra con el acumulado del año, se usa el acumulado
+  (`pipeline.verificar` lista esos casos).
 - El histórico de precios no está ajustado por dividendos ni por acciones liberadas.
 - Las AFP (Profuturo) usan otra plantilla de SMV que el lector aún no reconoce.
 - El EBITDA propio solo existe cuando la empresa presenta el flujo de efectivo por el

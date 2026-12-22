@@ -73,3 +73,12 @@ export function tipoEeff(t) {          // "Consolidada" → "consolidados"
   return /indiv/i.test(t || '') ? 'individuales' : 'consolidados';
 }
 export { vacio };
+
+// ¿El precio sirve para medir el dividend yield? No, si es más de un año anterior al último corte, o
+// anterior a un pago enorme: saldrían yields de 80% o 200%. Misma regla que en pipeline/construir.py.
+export function yieldVigente(p, dps, fecha, uc) {
+  if (!dps || !p || !uc) return true;
+  if (!fecha) return false;
+  const dias = (Date.parse(uc) - Date.parse(fecha.slice(0, 10))) / 864e5;
+  return dias <= 0 || (dias <= 365 && dps / p <= 0.25);
+}
