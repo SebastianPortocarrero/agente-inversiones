@@ -140,7 +140,7 @@ document.addEventListener('precios', pintarVivo);
   }
   const g = estado.meta.generado;
   document.getElementById('pie-fecha').textContent = g
-    ? `Datos fundamentales actualizados el ${fecha(g.slice(0, 10))} · ${estado.meta.n_acciones} acciones de ${estado.meta.n_empresas} empresas`
+    ? `Datos actualizados el ${fecha(g.slice(0, 10))}`
     : '';
   window.addEventListener('hashchange', navegar);
   navegar();

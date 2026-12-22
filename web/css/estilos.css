@@ -33,8 +33,10 @@ main { min-height: 70vh; }
 .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.pie { border-top: 1px solid var(--borde); padding: 26px var(--margen) 44px; color: var(--tinta-2); font-size: 13px; }
-.pie-int { max-width: var(--ancho); margin: 0 auto; display: grid; gap: 6px; }
+.pie { padding: 14px var(--margen) 18px; border-top: 1px solid var(--borde); color: var(--tinta-3); font-size: var(--t-xs); line-height: 1.5; }
+.pie-int { max-width: var(--ancho); margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 32px; }
+.pie p { margin: 0; } .pie-int > p:first-child { flex: 1 1 420px; max-width: 74ch; } .pie a { color: var(--tinta-2); }
+.pie-estado { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 16px; }
 .cargando { padding: 80px 0; text-align: center; color: var(--tinta-2); }
 
 /* ---------- controles ---------- */
