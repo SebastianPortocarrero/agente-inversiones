@@ -15,7 +15,7 @@ está repartida entre varias fuentes; este proyecto las reúne y las mantiene al
 |---|---|
 | **Inicio** | Índices, rankings (dividend yield, P/U, ROE, liquidez), movimiento de la rueda y balances recién presentados |
 | **Acciones** | Listado de todo el mercado, ordenable y filtrable por sector, cobertura y liquidez |
-| **Ficha de empresa** | Cotización histórica, 39 indicadores (los 31 de Investidor10 y 8 más) (cada uno con fórmula, datos usados, historia y cómo leerlo), resultados, márgenes, flujo de caja, deuda, dividendos, estados financieros trimestrales/anuales, pares del sector, directorio y hechos de importancia |
+| **Ficha de empresa** | Cotización histórica, 38 indicadores (los 31 de Investidor10 y 7 más; bancos y aseguradoras tienen los de su sector) (cada uno con fórmula, datos usados, historia y cómo leerlo), resultados, márgenes, flujo de caja, deuda, dividendos, estados financieros trimestrales/anuales, pares del sector, directorio y hechos de importancia |
 | **Comparar** | Hasta 4 acciones lado a lado, con precio en base 100 |
 | **Metodología** | Fuentes, fórmulas, niveles de cobertura y limitaciones |
 
@@ -33,7 +33,7 @@ abierta, y los múltiplos (P/U, P/VL, dividend yield…) se recalculan al instan
 Niveles de cobertura de cada acción:
 
 - **EEFF SMV** — indicadores propios desde estados financieros oficiales, con historia.
-  Hoy 72 empresas (92 acciones contando sus clases): las peruanas no financieras que se
+  Hoy 73 empresas (92 acciones contando sus clases): las peruanas no financieras que se
   negocian, más bancos (BCP, BBVA, Interbank, Scotiabank, Mibanco, Pichincha, Alfin),
   financieras (Confianza, Proempresa, Caja Los Andes), aseguradoras (Rímac, Pacífico,
   La Positiva, Mapfre, Qualitas, Vivir) y los holdings Credicorp e IFS.

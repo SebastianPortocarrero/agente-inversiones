@@ -78,6 +78,10 @@ function precioAlCierre(hist, label) {
   return hist.c[idx];
 }
 
+// Indicadores que no describen a un banco, una aseguradora o un fondo
+const NO_APLICA = new Set(['ev_ebitda', 'ev_ebit', 'p_ebit', 'p_ebitda', 'p_capgiro', 'p_acn', 'p_fcl', 'roic', 'roce',
+  'm_ebitda', 'rot_activos', 'dn_pat', 'dn_ebitda', 'dn_ebit', 'db_pat', 'cobertura', 'liq', 'acida']);
+
 export function calcular(a, precio) {
   return a.cobertura === 'smv' ? conSmv(a, precio) : conReferencia(a, precio);
 }
@@ -243,8 +247,6 @@ function conSmv(a, p) {
   if (financiera) {
     // Bancos y aseguradoras: los indicadores de EBITDA, deuda financiera y capital de trabajo
     // no aplican (los intereses y las reservas SON su negocio). Se agregan los propios del sector.
-    const NO_APLICA = new Set(['ev_ebitda', 'ev_ebit', 'p_ebit', 'p_ebitda', 'p_capgiro', 'p_acn', 'p_fcl', 'roic', 'roce',
-      'm_ebitda', 'rot_activos', 'dn_pat', 'dn_ebitda', 'dn_ebit', 'db_pat', 'cobertura', 'liq', 'acida']);
     for (let k = I.length - 1; k >= 0; k--) if (NO_APLICA.has(I[k].key)) I.splice(k, 1);
     const mEbit = I.find((i) => i.key === 'm_ebit');
     if (mEbit) mEbit.nombre = 'Margen operativo';
@@ -285,6 +287,21 @@ function conReferencia(a, p) {
     mide: TEXTOS[key]?.[0], lectura: TEXTOS[key]?.[1], fuente: F, externo: true, ...extra,
   });
   const dps = a.dps12;
+  // Lo que TradingView no publica se calcula con sus propios montos (todos en r.moneda_fund).
+  // La capitalización sigue al precio en vivo, igual que en las fichas con EEFF de SMV.
+  const M = (v) => millones(v, r.moneda_fund);
+  const mc = vacio(r.mc) ? null : r.mc * (r.precio && p ? p / r.precio : 1);
+  const ev = vacio(mc) || vacio(r.deuda_neta) ? null : mc + r.deuda_neta;
+  const acn = vacio(r.act_corr) || vacio(r.pasivos) ? null : r.act_corr - r.pasivos;
+  const operativa = r.sector !== 'Finance';
+  // Control: los montos deben reproducir el P/VL que la propia fuente publica. En algunos fideicomisos
+  // mezcla monedas y no cuadra; ahí no se calcula nada con ellos.
+  const pvlMontos = div(r.precio && r.mc, pos(r.patrimonio));
+  const cuadra = pos(r.pvp) && pos(pvlMontos) && Math.abs(pvlMontos / r.pvp - 1) <= 0.2;
+  const calc = (key, grupo, nombre, valor, fmt, formula, entradas, extra) => {
+    if (cuadra && (operativa || !NO_APLICA.has(key))) add(key, grupo, nombre, valor, fmt, formula, { entradas, fuente: 'Calculado por Quipu con montos de TradingView (sin verificar) · precio BVL', ...extra });
+  };
+  const MC = ['Capitalización', M(mc)], negativo = (v, txt) => (v < 0 ? { nota: `Negativo: ${txt}` } : {});
   if (a.cobertura === 'ref') {
     add('pl', 'Valuación', 'P/U', pos(s.lpa) ? div(p, s.lpa) : null, 'x', 'Precio ÷ Utilidad por acción (12 meses)');
     add('pvp', 'Valuación', 'P/VL', pos(s.vpa) ? div(p, s.vpa) : null, 'x', 'Precio ÷ Valor en libros por acción');
@@ -294,20 +311,37 @@ function conReferencia(a, p) {
     add('payout', 'Valuación', 'Payout', pos(s.lpa) ? div(dps, s.lpa) : null, '%', 'Dividendos por acción ÷ Utilidad por acción');
     add('psr', 'Valuación', 'P/Ventas', r.psr, 'x', 'Capitalización ÷ Ingresos');
     add('ev_ebitda', 'Valuación', 'EV/EBITDA', r.ev_ebitda, 'x', '(Capitalización + Deuda neta) ÷ EBITDA');
+    calc('ev_ebit', 'Valuación', 'EV/EBIT', div(ev, pos(r.ebit)), 'x', '(Capitalización + Deuda neta) ÷ Utilidad operativa', [['Valor empresa (EV)', M(ev)], ['Utilidad operativa', M(r.ebit)]]);
+    calc('p_ebit', 'Valuación', 'P/EBIT', div(mc, pos(r.ebit)), 'x', 'Capitalización ÷ Utilidad operativa', [MC, ['Utilidad operativa', M(r.ebit)]]);
+    calc('p_ebitda', 'Valuación', 'P/EBITDA', div(mc, pos(r.ebitda)), 'x', 'Capitalización ÷ EBITDA (12 meses)', [MC, ['EBITDA', M(r.ebitda)]]);
+    calc('p_activos', 'Valuación', 'P/Activos', div(mc, pos(r.activos)), 'x', 'Capitalización ÷ Activos totales', [MC, ['Activos', M(r.activos)]]);
+    calc('p_capgiro', 'Valuación', 'P/Capital de trabajo', div(mc, r.cap_giro), 'x', 'Capitalización ÷ (Activo corriente − Pasivo corriente)', [MC, ['Capital de trabajo', M(r.cap_giro)]], negativo(r.cap_giro, 'el pasivo corriente supera al activo corriente.'));
+    calc('p_acn', 'Valuación', 'P/Activo corriente neto', div(mc, acn), 'x', 'Capitalización ÷ (Activo corriente − Pasivos totales)', [MC, ['Activo corriente', M(r.act_corr)], ['Pasivos totales', M(r.pasivos)]], negativo(acn, 'los pasivos totales superan al activo corriente (lo habitual).'));
+    calc('p_fcl', 'Valuación', 'P/Flujo libre', div(mc, pos(r.fcl)), 'x', 'Capitalización ÷ (Flujo operativo − Inversión en activos)', [MC, ['Flujo de caja libre', M(r.fcl)], ['Flujo operativo', M(r.fco)]]);
     add('roe', 'Rentabilidad', 'ROE', r.roe, '%', 'Utilidad neta ÷ Patrimonio');
     add('roa', 'Rentabilidad', 'ROA', r.roa, '%', 'Utilidad neta ÷ Activos');
     add('roic', 'Rentabilidad', 'ROIC', r.roic, '%', 'Retorno sobre el capital invertido');
+    if (operativa) add('roce', 'Rentabilidad', 'ROCE', r.roce, '%', 'Utilidad operativa ÷ (Activos totales − Pasivo corriente)');
     add('m_bruto', 'Rentabilidad', 'Margen bruto', r.m_bruto, '%', 'Utilidad bruta ÷ Ingresos');
     add('m_ebit', 'Rentabilidad', 'Margen operativo', r.m_ebit, '%', 'Utilidad operativa ÷ Ingresos');
     add('m_neto', 'Rentabilidad', 'Margen neto', r.m_neto, '%', 'Utilidad neta ÷ Ingresos');
+    calc('m_ebitda', 'Rentabilidad', 'Margen EBITDA', div(r.ebitda, pos(r.ingresos)), '%', 'EBITDA ÷ Ingresos', [['EBITDA', M(r.ebitda)], ['Ingresos', M(r.ingresos)]]);
+    calc('rot_activos', 'Rentabilidad', 'Rotación de activos', pos(div(r.ingresos, pos(r.activos))), 'x', 'Ingresos (12 meses) ÷ Activos totales', [['Ingresos', M(r.ingresos)], ['Activos', M(r.activos)]]);
+    calc('dn_pat', 'Endeudamiento', 'Deuda neta/Patrimonio', div(r.deuda_neta, pos(r.patrimonio)), 'x', '(Deuda financiera − Caja) ÷ Patrimonio', [['Deuda financiera', M(r.deuda)], ['Caja', M(r.caja)], ['Patrimonio', M(r.patrimonio)]]);
     add('dn_ebitda', 'Endeudamiento', 'Deuda neta/EBITDA', r.dn_ebitda, 'x', 'Deuda neta ÷ EBITDA');
     add('db_pat', 'Endeudamiento', 'Deuda/Patrimonio', r.deuda_pat, 'x', 'Deuda financiera ÷ Patrimonio');
+    calc('dn_ebit', 'Endeudamiento', 'Deuda neta/EBIT', div(r.deuda_neta, pos(r.ebit)), 'x', 'Deuda neta ÷ Utilidad operativa (12 meses)', [['Deuda neta', M(r.deuda_neta)], ['Utilidad operativa', M(r.ebit)]]);
+    calc('pas_act', 'Endeudamiento', 'Pasivos/Activos', div(r.pasivos, pos(r.activos)), 'r', 'Pasivos totales ÷ Activos totales', [['Pasivos', M(r.pasivos)], ['Activos', M(r.activos)]]);
+    calc('pat_act', 'Endeudamiento', 'Patrimonio/Activos', div(r.patrimonio, pos(r.activos)), 'r', 'Patrimonio ÷ Activos totales', [['Patrimonio', M(r.patrimonio)], ['Activos', M(r.activos)]]);
     add('liq', 'Liquidez', 'Liquidez corriente', r.liq, 'x', 'Activo corriente ÷ Pasivo corriente');
+    if (operativa) add('acida', 'Liquidez', 'Prueba ácida', r.acida, 'x', '(Activo corriente − Inventarios) ÷ Pasivo corriente');
     add('lpa', 'Por acción', 'Utilidad por acción', s.lpa, '$', 'Precio ÷ P/U publicado');
     add('vpa', 'Por acción', 'Valor en libros por acción', s.vpa, '$', 'Precio ÷ P/VL publicado');
   }
   add('dpa', 'Por acción', 'Dividendos por acción', dps, '$4', 'Suma de dividendos en efectivo con fecha de corte en los últimos 12 meses', { externo: false, fuente: 'Registro de beneficios BVL' });
   if (a.cobertura === 'ref') {
+    add('cagr_ing', 'Crecimiento', 'CAGR ingresos (5 años)', r.cagr_ing, '%', '(Ingresos año final ÷ año inicial)^(1/años) − 1');
+    add('cagr_util', 'Crecimiento', 'CAGR utilidad (5 años)', r.cagr_util, '%', '(Utilidad año final ÷ año inicial)^(1/años) − 1');
     const graham = pos(s.lpa) && pos(s.vpa) ? Math.sqrt(22.5 * s.lpa * s.vpa) : null;
     add('graham', 'Precio de referencia', 'Precio Graham', graham, '$', '√(22.5 × Utilidad por acción × Valor en libros por acción)');
   }

@@ -125,6 +125,8 @@ try:
         for h in ("#/accion/CREDITC1", "#/validacion", "#/rankings/roe", "#/cartera", "#/"):
             ir(h); time.sleep(0.4); js("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
             ok(f"hilo en {h}", lambda: js("const c=document.querySelector('.hilada'),t=[...c.querySelectorAll('h1,h2')].filter(x=>x.offsetParent).length;return document.querySelectorAll('.guia').length===1&&t>0&&c.querySelectorAll('.guia b.atado').length===t"), 6)
+        ir("#/accion/BVN", ".ind"); ok("valuación completa con referencia", lambda: len(q(".grupo-ind").find_elements(By.CSS_SELECTOR, ".ind")) >= 12)
+        js("document.querySelector('[data-key=p_ebit]').click()"); ok("indicador calculado muestra sus datos", lambda: "Utilidad operativa" in q("#panel dl").get_attribute("textContent")); d.switch_to.active_element.send_keys(Keys.ESCAPE)
         ir("#/accion/CREDITC1", "#res-graf svg"); ok("barras dentro del gráfico", lambda: js("return [...document.querySelectorAll('.lienzo svg')].every(s=>{const a=s.getBoundingClientRect().top;return [...s.querySelectorAll('path')].every(p=>p.getBoundingClientRect().top>=a-1)})"))
     if PARTE == "movil":
         # móvil
