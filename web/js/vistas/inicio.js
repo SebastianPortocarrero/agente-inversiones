@@ -2,6 +2,7 @@
 import { estado } from '../datos.js';
 import { conectarBuscador } from '../buscador.js';
 import { cuerdas } from '../cuerdas.js';
+import { tenderHilo, hebra } from '../hilo.js';
 import { RANKINGS, SECTORES, ordenar } from '../rankings.js';
 import { esc, num, pctSigno, dinero, fecha, claseVar } from '../formato.js';
 
@@ -38,21 +39,20 @@ export function inicio(vista) {
     <nav class="cinta" aria-label="Cotizaciones de las acciones más negociadas"><div class="cinta-pista">
       ${cinta.map((f) => itemCinta(f)).join('')}<div aria-hidden="true" style="display:flex">${cinta.map((f) => itemCinta(f, true)).join('')}</div></div></nav>
 
-    <div class="cont hilada">
-      <div class="guia" aria-hidden="true"><i></i></div>
+    <div class="cuerpo">
       <section aria-labelledby="t-rank">
         <div class="cab-rank"><h2 id="t-rank">Rankings de empresas</h2>
           <div class="pildoras" role="group" aria-label="Sector">${SECTORES.slice(0, 5).map(([v, n]) => `<button type="button" class="pildora" data-sec="${esc(v)}" aria-pressed="${v === sector}">${n}</button>`).join('')}</div></div>
         <div class="ranking" id="rankings">
           <div class="ranking-menu" role="group" aria-label="Ranking"><span class="marca-hilo" aria-hidden="true"></span>${PORTADA.map((id) => `<button type="button" data-rank="${id}" aria-pressed="${id === elegido}">${RANKINGS.find((x) => x.id === id).titulo}</button>`).join('')}</div>
-          <div class="ranking-lista"><ol>${Array.from({ length: FILAS }, (_, i) => `<li><a><span class="pos">${i + 1}</span><span class="quien"><span class="tk"></span><span class="em"></span></span><span class="hebra" aria-hidden="true"><i></i></span><span class="v"></span></a></li>`).join('')}</ol>
+          <div class="ranking-lista"><ol>${Array.from({ length: FILAS }, (_, i) => `<li><a><span class="pos">${i + 1}</span><span class="quien"><span class="tk"></span><span class="em"></span></span>${hebra()}<span class="v"></span></a></li>`).join('')}</ol>
             <p class="vacio" hidden>Sin empresas con este dato en el sector</p><a class="mas">Ver ranking completo</a></div>
         </div>
       </section>
 
       <section aria-labelledby="t-ind">
         <div class="cab-rank"><h2 id="t-ind">Índices del mercado</h2></div>
-        <div class="indices">${(meta.indices || []).map((i) => `<div class="indice"><div class="nom">${esc(i.nombre)}</div><div class="val">${num(i.valor, 2)}</div>
+        <div class="cifras">${(meta.indices || []).map((i) => `<div class="cifra"><div class="l">${esc(i.nombre)}</div><div class="v">${num(i.valor, 2)}</div>
           <div class="num ${claseVar(i.var)}" style="font-weight:600">${pctSigno(i.var)} <span class="mini">${fecha(i.fecha)}</span></div></div>`).join('')}</div>
       </section>
 
@@ -78,7 +78,7 @@ export function inicio(vista) {
   };
   const hebras = () => {
     const r = RANKINGS.find((x) => x.id === elegido), v = ordenar(r, sector, FILAS).map((f) => Math.abs(f[r.clave])), tope = Math.max(...v);
-    filasDom.forEach((li, i) => li.style.setProperty('--largo', v[i] ? (v[i] / tope).toFixed(4) : 0));   // desde cero: el largo es proporcional al valor
+    filasDom.forEach((li, i) => li.querySelector('.hebra').style.setProperty('--largo', v[i] ? (v[i] / tope).toFixed(4) : 0));   // desde cero: el largo es proporcional al valor
   };
   const marcar = () => { const b = caja.querySelector(`[data-rank="${elegido}"]`); marca.style.transform = `translateY(${b.offsetTop + b.offsetHeight / 2}px)`; };
   const cambiar = () => {
@@ -92,7 +92,7 @@ export function inicio(vista) {
   caja.querySelectorAll('[data-rank]').forEach((b) => b.addEventListener('click', () => { elegido = b.dataset.rank; cambiar(); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); }));
   textos(); marcar();
   const alVerse = new IntersectionObserver(([x]) => { if (x.isIntersecting) { hebras(); alVerse.disconnect(); } }, { threshold: 0.15 }); alVerse.observe(caja);
-  const soltarGuia = bajarGuia(vista.querySelector('.hilada')), alMedir = new ResizeObserver(marcar); alMedir.observe(caja);
+  const soltarGuia = tenderHilo(vista.querySelector('.cuerpo')), alMedir = new ResizeObserver(marcar); alMedir.observe(caja);
   const telon = cuerdas(vista.querySelector('.heroe canvas'), vista.querySelector('.telon-rotulo'));
   conectarBuscador({ campo: vista.querySelector('#heroe-q'), lista: vista.querySelector('#heroe-sug'), form: vista.querySelector('.heroe form'), alMarcar: (r, t) => telon.buscar(r, t) });
   const frenar = frenarCinta(vista.querySelector('.cinta'));
@@ -110,22 +110,3 @@ function frenarCinta(cinta) {
   return () => cancelAnimationFrame(id);
 }
 
-/** El hilo que baja del quipu y une las secciones: desciende con la lectura y ata un nudo en cada título. */
-function bajarGuia(cont) {
-  const hilo = cont.querySelector('.guia i'), titulos = [...cont.querySelectorAll('h2')];
-  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let y = 0, antes = 0, id = 0;
-  const paso = (ahora) => {
-    id = 0; const caja = cont.getBoundingClientRect(), alto = cont.offsetHeight;
-    const abajo = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
-    const meta = Math.max(y, abajo || quieto ? alto : Math.min(alto, innerHeight * 0.82 - caja.top));   // nunca vuelve a subir
-    const dt = Math.min(0.05, (ahora - (antes || ahora)) / 1000); antes = ahora;
-    y = quieto ? meta : y + (meta - y) * (1 - Math.exp(-4.5 * dt)); if (meta - y < 0.4) y = meta;
-    hilo.style.transform = `translate3d(0,${(y - alto).toFixed(1)}px,0)`;
-    titulos.forEach((t) => { if (t.getBoundingClientRect().top - caja.top + 24 < y) t.classList.add('atado'); });
-    if (y < meta) id = requestAnimationFrame(paso); else antes = 0;
-  };
-  const pedir = () => { if (!id) id = requestAnimationFrame(paso); };
-  addEventListener('scroll', pedir, { passive: true }); const ro = new ResizeObserver(pedir); ro.observe(cont);
-  return () => { removeEventListener('scroll', pedir); ro.disconnect(); cancelAnimationFrame(id); };
-}

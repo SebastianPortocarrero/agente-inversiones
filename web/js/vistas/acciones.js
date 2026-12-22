@@ -27,7 +27,7 @@ export function acciones(vista, params) {
   const sectores = [...new Set(estado.mercado.map((f) => f.sec).filter(Boolean))].sort();
   vista.innerHTML = `
     <h1>Acciones de la Bolsa de Lima</h1>
-    <p class="tenue" style="margin:6px 0 18px">Ordena por cualquier columna. Los múltiplos se recalculan con la última cotización.</p>
+    <p class="entrada">Ordena por cualquier columna. Los múltiplos se recalculan con la última cotización.</p>
     <div class="filtros">
       <input type="search" id="f-q" placeholder="Filtrar por nombre o nemónico" value="${esc(filtro.q)}" aria-label="Filtrar por nombre o nemónico">
       <select id="f-sector" aria-label="Sector"><option value="">Todos los sectores</option>
@@ -40,7 +40,7 @@ export function acciones(vista, params) {
       <label><input type="checkbox" id="f-liq" ${filtro.liquidas ? 'checked' : ''}> Solo con negociación reciente</label>
       <span class="mini" id="f-n" style="margin-left:auto"></span>
     </div>
-    <div class="tarjeta tabla-cont" style="max-height:74vh;overflow-y:auto">
+    <div class="tabla-cont tabla-alta tabla-densa" style="max-height:78vh">
       <table id="tabla">
         <thead><tr>${COLS.map(([k, n]) => `<th class="orden" data-k="${k}" tabindex="0" role="columnheader">${esc(n)}</th>`).join('')}</tr></thead>
         <tbody></tbody>

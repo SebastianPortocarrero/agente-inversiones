@@ -1,7 +1,7 @@
 // Comparador: hasta 4 acciones lado a lado. La selección vive en la URL (#/comparar/A,B,C)
 // para poder compartirla.
 import { estado, buscar, accion } from '../datos.js';
-import { tarjeta } from '../graficos.js';
+import { grafico } from '../graficos.js';
 import { esc, num, pct, pctSigno, veces, dinero, millones, compacto, titulo, fechaDeEntero, fechaCorta, vacio } from '../formato.js';
 
 const MAX = 4;
@@ -30,8 +30,8 @@ const FILAS = [
   ['Ingresos', (f) => millones(f.ing, 'PEN')],
   ['Utilidad neta', (f) => millones(f.util, 'PEN')],
   ['g', 'Datos'],
-  ['Sector', (f) => esc(titulo(f.sec))],
-  ['Fuente de los indicadores', (f) => ({ smv: `EEFF SMV a ${esc(f.ttm || '')}`, ref: 'Referencia externa', min: 'Solo precio' }[f.cob])],
+  ['Sector', (f) => esc(titulo(f.sec)), null, null, true],
+  ['Fuente de los indicadores', (f) => ({ smv: `EEFF SMV a ${esc(f.ttm || '')}`, ref: 'Referencia externa', min: 'Solo precio' }[f.cob]), null, null, true],
 ];
 
 export function comparar(vista, lista) {
@@ -41,7 +41,7 @@ export function comparar(vista, lista) {
 
   vista.innerHTML = `
     <h1>Comparar acciones</h1>
-    <p class="tenue" style="margin:6px 0 18px">Elige hasta ${MAX} acciones. Compara sobre todo empresas del mismo sector: un mismo múltiplo no significa lo mismo en una minera que en una eléctrica.</p>
+    <p class="entrada">Elige hasta ${MAX} acciones. Compara sobre todo empresas del mismo sector: un mismo múltiplo no significa lo mismo en una minera que en una eléctrica.</p>
     <div class="filtros">
       <div class="chips">${sel.map((t) => `<span class="chip">${esc(t)}<button type="button" data-quitar="${esc(t)}" aria-label="Quitar ${esc(t)}">×</button></span>`).join('')}</div>
       ${sel.length < MAX ? `<div class="buscador" style="margin:0;max-width:300px"><input type="search" id="c-buscar" placeholder="Agregar acción…" autocomplete="off" aria-label="Agregar acción"><div class="sugerencias" id="c-sug"></div></div>` : ''}
@@ -63,7 +63,7 @@ export function comparar(vista, lista) {
   }
 
   const cuerpo = vista.querySelector('#c-cuerpo');
-  if (!sel.length) { cuerpo.innerHTML = '<div class="tarjeta pad"><div class="vacio">Agrega acciones para compararlas.</div></div>'; return null; }
+  if (!sel.length) { cuerpo.innerHTML = '<div><div class="vacio">Agrega acciones para compararlas.</div></div>'; return null; }
 
   const pintarTabla = () => {
     const fs = sel.map((t) => estado.porTicker.get(t));
@@ -72,17 +72,17 @@ export function comparar(vista, lista) {
       if (vals.length < 2) return null;
       return modo === 'max' ? Math.max(...vals) : Math.min(...vals);
     };
-    return `<div class="tarjeta tabla-cont"><table>
+    return `<div class="tabla-cont"><table class="compara">
       <thead><tr><th></th>${fs.map((f) => `<th><a href="#/accion/${encodeURIComponent(f.t)}" style="font-size:14px">${esc(f.t)}</a><span class="sub" style="display:block;font-weight:400">${esc(f.n)}</span></th>`).join('')}</tr></thead>
-      <tbody>${FILAS.map(([n, fmt, clave, modo]) => {
-        if (n === 'g') return `<tr class="grupo"><td colspan="${fs.length + 1}" style="font-weight:700;color:var(--tinta-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;background:var(--superficie-2)">${fmt}</td></tr>`;
+      <tbody>${FILAS.map(([n, fmt, clave, modo, texto]) => {
+        if (n === 'g') return `<tr class="grupo"><td colspan="${fs.length + 1}">${fmt}</td></tr>`;
         const m = clave ? mejor(clave, modo) : null;
-        return `<tr><td>${n}</td>${fs.map((f) => `<td class="num" ${m !== null && f[clave] === m ? 'style="font-weight:700"' : ''}>${fmt(f)}${m !== null && f[clave] === m ? ' <span class="sube" title="Mejor valor del grupo en este indicador">●</span>' : ''}</td>`).join('')}</tr>`;
+        return `<tr><td>${n}</td>${fs.map((f) => `<td class="${texto ? '' : 'num'}" ${m !== null && f[clave] === m ? 'style="font-weight:700"' : ''}>${fmt(f)}${m !== null && f[clave] === m ? ' <span class="sube" title="Mejor valor del grupo en este indicador">●</span>' : ''}</td>`).join('')}</tr>`;
       }).join('')}</tbody></table></div>
       <p class="mini" style="margin-top:8px"><span class="sube">●</span> marca el valor más favorable de cada fila según la lectura habitual del indicador (múltiplos más bajos, rentabilidades más altas). No es una recomendación.</p>`;
   };
 
-  cuerpo.innerHTML = `<div id="c-graf"></div><div id="c-tabla" style="margin-top:14px">${pintarTabla()}</div>`;
+  cuerpo.innerHTML = `<div id="c-graf"></div><div id="c-tabla" style="margin-top:48px">${pintarTabla()}</div>`;
 
   // Evolución del precio en base 100 (un solo eje para comparar acciones de precios distintos)
   let activo = true;
@@ -106,7 +106,7 @@ export function comparar(vista, lista) {
       });
       return { nombre: sel[k], valores };
     });
-    vista.querySelector('#c-graf')?.append(tarjeta({ tipo: 'lineas', titulo: 'Precio en base 100', sub: 'Últimos 3 años; cada acción parte de 100 en su primera cotización del periodo (sin dividendos)',
+    vista.querySelector('#c-graf')?.append(grafico({ tipo: 'lineas', titulo: 'Precio en base 100', sub: 'Últimos 3 años; cada acción parte de 100 en su primera cotización del periodo (sin dividendos)',
       xs: dias.map(fechaDeEntero), tiempo: true, series, fmtY: (v) => num(v, 0), fmtTip: (v) => num(v, 1), fmtX: (d) => fechaCorta(d), alto: 300 }));
   });
 

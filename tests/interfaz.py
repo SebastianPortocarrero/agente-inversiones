@@ -120,6 +120,11 @@ try:
         ir("#/dividendos"); q("[data-g=pasados]").click(); ok("calendario pasados", lambda: len(qq("tbody tr")) > 5)
         ir("#/acciones", "#tabla"); js("document.querySelector('th[data-k=pl]').click()"); ok("ordenar tabla", lambda: q("th[data-k=pl]").get_attribute("aria-sort") == "ascending")
         ir("#/sistema")
+        # hilo guía: un nudo por título y llega hasta el final; ninguna barra se sale de su gráfico
+        for h in ("#/accion/CREDITC1", "#/validacion", "#/rankings/roe", "#/cartera", "#/"):
+            ir(h); time.sleep(0.4); js("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
+            ok(f"hilo en {h}", lambda: js("const c=document.querySelector('.hilada'),t=[...c.querySelectorAll('h1,h2')].filter(x=>x.offsetParent).length;return document.querySelectorAll('.guia').length===1&&t>0&&c.querySelectorAll('.guia b.atado').length===t"), 6)
+        ir("#/accion/CREDITC1", "#res-graf svg"); ok("barras dentro del gráfico", lambda: js("return [...document.querySelectorAll('.lienzo svg')].every(s=>{const a=s.getBoundingClientRect().top;return [...s.querySelectorAll('path')].every(p=>p.getBoundingClientRect().top>=a-1)})"))
     if PARTE == "movil":
         # móvil
         d.set_window_size(500, 850); ir("#/", ".ranking li a"); q("#hamburguesa").click(); ok("hamburguesa", lambda: q("#nav").is_displayed())

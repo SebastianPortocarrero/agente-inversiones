@@ -7,7 +7,7 @@ export function metodologia(vista) {
   vista.innerHTML = `
   <article class="prosa">
     <h1>Metodología y fuentes</h1>
-    <p class="tenue" style="margin-top:8px">Qué muestra Quipu, de dónde sale cada dato y cómo se mantiene al día.</p>
+    <p class="entrada">Qué muestra Quipu, de dónde sale cada dato y cómo se mantiene al día.</p>
 
     <h2>De dónde salen los datos</h2>
     <ul>

@@ -1,11 +1,11 @@
 // Gráficos SVG propios (sin librerías): líneas con cursor y barras agrupadas.
 // Reglas: un solo eje Y, marcas finas, rejilla tenue, leyenda con 2+ series,
-// tooltip con todas las series y vista de tabla equivalente en cada tarjeta.
+// tooltip con todas las series y vista de tabla equivalente en cada gráfico.
 import { esc, vacio } from './formato.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const M = { izq: 50, der: 14, arr: 12, aba: 24 };
-export const COLORES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)', 'var(--s6)', 'var(--s7)', 'var(--s8)'];
+export const COLORES = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)'];
 
 function el(nombre, attrs = {}, padre) {
   const e = document.createElementNS(NS, nombre);
@@ -21,7 +21,8 @@ function marcas(min, max, n = 4) {
   const paso = [1, 2, 2.5, 5, 10].map((m) => m * pot).find((p) => p >= bruto) || bruto;
   const ini = Math.floor(min / paso) * paso;
   const out = [];
-  for (let v = ini; v <= max + paso * 0.501; v += paso) out.push(+v.toFixed(10));
+  // la última marca siempre cubre el máximo: ningún dato se sale del gráfico
+  for (let v = ini; ; v += paso) { out.push(+v.toFixed(10)); if (v >= max - paso * 1e-6) break; }
   return out;
 }
 
@@ -64,7 +65,8 @@ function etiquetasX(svg, xs, x, alto, fmtX, ancho) {
   for (let i = xs.length - 1; i >= 0; i--) {
     const px = x(i);
     if (ultimo - px < minimo || px < M.izq - 4) continue;
-    el('text', { x: px, y: alto - 6, 'text-anchor': 'middle' }, svg).textContent = fmtX(xs[i], i);
+    const alBorde = px + largo * 3.2 > ancho;                    // la última no se corta en el borde derecho
+    el('text', { x: alBorde ? ancho : px, y: alto - 6, 'text-anchor': alBorde ? 'end' : 'middle' }, svg).textContent = fmtX(xs[i], i);
     ultimo = px;
   }
 }
@@ -220,12 +222,12 @@ function observar(lienzo, dibujar) {
 }
 
 /**
- * Tarjeta con título, leyenda, gráfico y su vista de tabla equivalente.
+ * Gráfico con título, leyenda, gráfico y su vista de tabla equivalente.
  * cfg = { titulo, sub, tipo: 'lineas'|'barras', xs, series, fmtY, fmtTabla, ...opciones del gráfico }
  */
-export function tarjeta(cfg) {
+export function grafico(cfg) {
   const caja = document.createElement('div');
-  caja.className = 'tarjeta graf';
+  caja.className = 'graf';
   const varias = cfg.series.length > 1;
   caja.innerHTML = `
     <div class="graf-cab">

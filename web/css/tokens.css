@@ -4,48 +4,53 @@
    El modo oscuro solo reasigna los semánticos. Referencia visual: #/sistema */
 @font-face { font-family: "Host Grotesk"; src: url("../fuentes/host-grotesk.woff2") format("woff2"); font-weight: 300 800; font-display: swap; }
 :root {
-  /* ---- primitivos ---- */
-  --anil-950: #0d0f22; --anil-900: #14172f; --anil-800: #1f2345; --anil-700: #2a3aa8; --anil-600: #3346d3; --anil-300: #97a4ff; --anil-100: #e8ebff;
-  --gris-0: #ffffff; --gris-50: #f5f6fa; --gris-100: #eceef4; --gris-200: #dfe2ea; --gris-400: #8990a3; --gris-600: #565d72; --gris-900: #12141f;
+  /* ---- primitivos: añil (la noche del hero) y algodón (el día) ---- */
+  --anil-950: #0d0f22; --anil-900: #14172f; --anil-800: #1f2345; --anil-700: #2a3aa8; --anil-600: #3346d3; --anil-300: #97a4ff; --anil-100: #e4e5f4;
+  --algodon-50: #fdfaf4; --algodon-100: #f7f2e8; --algodon-200: #efe7d8; --algodon-300: #e8dfce; --algodon-400: #ddd2be; --algodon-600: #756c72; --algodon-700: #5c5563; --algodon-900: #1d1a26;
 
   /* ---- tipografía ---- */
   --fuente: "Host Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --t-xs: 12px; --t-sm: 13.5px; --t-md: 15px; --t-lg: 18px; --t-xl: 24px;
-  --t-heroe: clamp(34px, 5.4vw, 72px);
+  --t-xs: 12px; --t-sm: 13.5px; --t-md: 15px; --t-lg: 18px; --t-xl: 21px;
+  --t-cifra: 30px; --t-seccion: clamp(26px, 3vw, 38px); --t-pagina: clamp(32px, 4.2vw, 54px); --t-heroe: clamp(34px, 5.4vw, 72px);
+  --peso-titulo: 500; --peso-fuerte: 600;
+  --junto: -.035em;                         /* espaciado entre letras de los títulos */
 
   /* ---- espacio, forma y movimiento ---- */
-  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 72px;
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 84px;
   --radio-s: 8px; --radio: 12px; --radio-pildora: 999px;
-  --ancho: 1240px; --alto-barra: 68px;
+  --ancho: 1200px; --margen: 20px; --alto-barra: 68px;
   /* un solo carácter para todo el movimiento: arranca pronto y frena largo */
   --curva: cubic-bezier(.22, 1, .36, 1);
   --rapido: 260ms var(--curva); --medio: 520ms var(--curva); --lento: 1100ms var(--curva);
 
+  /* ---- hilo: --hilo es el ancho de la guía; nudos y puntas salen de él ---- */
+  --hilo: 24px; --hilo-carril: 64px;        /* carril: lo que separa la guía del contenido cuando va dentro de la página */
+
   /* ---- semánticos (claro) ---- */
   color-scheme: light;
-  --plano: var(--gris-50); --superficie: var(--gris-0); --superficie-2: var(--gris-100);
-  --tinta: var(--gris-900); --tinta-2: var(--gris-600); --tinta-3: #6f768a;
-  --borde: var(--gris-200); --rejilla: var(--gris-100); --eje: #c1c6d4;
+  --plano: var(--algodon-100); --superficie: var(--algodon-50); --superficie-2: var(--algodon-200);
+  --tinta: var(--algodon-900); --tinta-2: var(--algodon-700); --tinta-3: var(--algodon-600);
+  --borde: var(--algodon-400); --rejilla: var(--algodon-300); --eje: #c4b8a3;
   --acento: var(--anil-600); --acento-fuerte: var(--anil-700); --acento-suave: var(--anil-100); --sobre-acento: #ffffff;
-  --sube: #08704a; --baja: #c02b3c;
-  --aviso-fondo: #fff7e0; --aviso-borde: #f0c75e;
-  --ok: #12a06a; --alerta: #946200; --critico: #dc3c3d;
-  --sombra: 0 1px 2px rgba(18, 20, 31, .05);
-  --sombra-flotante: 0 18px 48px -16px rgba(18, 20, 31, .32);
-  /* el hero y la cinta son oscuros en ambos temas */
+  --sube: #08704a; --baja: #b8283a;
+  --aviso-fondo: #f6e6bd; --ok: #12a06a; --alerta: #855700;
+  --velo: rgba(13, 15, 34, .45);
+  --sombra-flotante: 0 18px 48px -16px rgba(40, 28, 10, .34);
+  /* el hero y la cinta son de noche en ambos temas */
   --heroe: var(--anil-950); --heroe-2: var(--anil-900); --heroe-tinta: #ffffff; --heroe-tinta-2: #b9bfdb; --heroe-borde: #333963;
   --heroe-sube: #4fd6a0; --heroe-baja: #ff8b96;
-  /* series de gráficos (validadas para daltonismo) */
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+  /* series de gráficos: añil, ocre, verde y cochinilla (validadas para daltonismo sobre --plano) */
+  --s1: #4a5fd0; --s2: #c2741a; --s3: #1f9a86; --s4: #93305a;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --plano: #0a0b14; --superficie: #14161f; --superficie-2: #1e212d;
-  --tinta: #eef0f6; --tinta-2: #a6acbd; --tinta-3: #8a91a4;
-  --borde: #2a2e3c; --rejilla: #232734; --eje: #474d5e;
+  --plano: var(--anil-950); --superficie: var(--anil-900); --superficie-2: var(--anil-800);
+  --tinta: #f3eee3; --tinta-2: #b9bfdb; --tinta-3: #9299bd;
+  --borde: #333963; --rejilla: #232848; --eje: #4a5180;
   --acento: var(--anil-300); --acento-fuerte: #b3bcff; --acento-suave: #222850; --sobre-acento: var(--anil-950);
   --sube: #4fd6a0; --baja: #ff8b96;
-  --aviso-fondo: #2c2410; --aviso-borde: #6b5514; --alerta: #fbb315;
-  --sombra: none; --sombra-flotante: 0 18px 48px -12px #000;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+  --aviso-fondo: #2e2616; --alerta: #f0b040;
+  --velo: rgba(4, 5, 14, .66); --sombra-flotante: 0 18px 48px -12px #000;
+  --s1: #6f84ee; --s2: #c98526; --s3: #2fb09a; --s4: #b0447e;
 }
+@media (max-width: 700px) { :root { --hilo: 15px; --hilo-carril: 34px; --margen: 16px; --e-8: 60px; --t-cifra: 25px; } }

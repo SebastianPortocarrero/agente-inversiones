@@ -19,5 +19,5 @@ export function checklist(f, a) {
   ];
   const v = items.filter(([ok]) => ok !== null);
   return `<section class="seccion" id="checklist"><div class="cab"><h2>Checklist</h2><span class="sub">Cumple ${v.filter(([ok]) => ok).length} de ${v.length}. Son reglas generales, no una recomendación.</span></div>
-    <ul class="tarjeta checklist">${items.map(([ok, n, d]) => `<li><span class="m ${ok === null ? 'tenue' : ok ? 'sube' : 'baja'}" aria-label="${ok === null ? 'Sin dato' : ok ? 'Cumple' : 'No cumple'}">${ok === null ? '–' : ok ? '✓' : '✕'}</span><span>${esc(n)}<small>${esc(d)}</small></span></li>`).join('')}</ul></section>`;
+    <ul class="checklist">${items.map(([ok, n, d]) => `<li><span class="m ${ok === null ? 'tenue' : ok ? 'sube' : 'baja'}" aria-label="${ok === null ? 'Sin dato' : ok ? 'Cumple' : 'No cumple'}">${ok === null ? '–' : ok ? '✓' : '✕'}</span><span>${esc(n)}<small>${esc(d)}</small></span></li>`).join('')}</ul></section>`;
 }

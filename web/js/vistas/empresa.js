@@ -2,7 +2,7 @@
 // dividendos, estados financieros, pares del sector, empresa y hechos de importancia.
 import { estado, accion, hechosEnVivo, horaLima } from '../datos.js';
 import { calcular, formatear, formatoSerie, GRUPOS } from '../indicadores.js';
-import { tarjeta, lineas, barras } from '../graficos.js';
+import { grafico, lineas, barras } from '../graficos.js';
 import { abrirPanel } from '../panel.js';
 import { esFavorito, alternarFavorito, avisar } from '../guardado.js';
 import { checklist } from '../checklist.js';
@@ -36,7 +36,7 @@ export async function empresa(vista, ticker) {
     <div class="miga"><a href="#/acciones">Acciones</a> › ${esc(titulo(a.sector))}</div>
     <div class="ficha-cab">
       <div>
-        <h1>${esc(a.nombre)} <span class="tenue" style="font-weight:500">${esc(ticker)}</span></h1>
+        <h1>${esc(a.nombre)} <span class="tenue">${esc(ticker)}</span></h1>
         <div class="meta">
           <span>${esc(a.empresa)}</span><span>·</span><span>${esc(titulo(a.sector))}</span><span>·</span><span>Cotiza en ${cur === 'USD' ? 'dólares' : 'soles'}</span>
           ${smv ? `<span class="etq smv">EEFF SMV a ${esc(f.ttm[f.ttm.length - 1].label)}</span>` : a.cobertura === 'ref' ? '<span class="etq">Indicadores de referencia</span>' : '<span class="etq">Solo precio y dividendos</span>'}
@@ -52,14 +52,14 @@ export async function empresa(vista, ticker) {
     <section class="seccion" id="cotizacion">
       <div class="cab"><h2>Cotización</h2><span class="sub" id="cot-sub"></span>
         <div class="der segmento" role="group" aria-label="Periodo">${RANGOS.map(([n], i) => `<button type="button" data-r="${i}" aria-pressed="${i === 2}">${n}</button>`).join('')}</div></div>
-      <div class="tarjeta graf"><div class="lienzo" id="cot-lienzo"></div></div>
+      <div class="graf"><div class="lienzo" id="cot-lienzo"></div></div>
       <p class="mini" style="margin-top:8px">Cierres diarios de la BVL, sin ajustar por dividendos ni por entrega de acciones liberadas.</p>
     </section>
 
     <section class="seccion" id="indicadores">
       <div class="cab"><h2>Indicadores fundamentales</h2>
         <span class="sub">${smv ? `Calculados con los EEFF ${tipoEeff(f.tipo_eeff)} de SMV (12 meses a ${esc(f.ttm[f.ttm.length - 1].label)}) y el precio vigente. Toca un indicador para ver su fórmula, sus datos y su historia.` : 'Indicadores de referencia externos, no calculados por Quipu. Toca uno para ver de dónde sale.'}</span></div>
-      <div id="ind"></div>
+      <div id="ind" class="indicadores"></div>
     </section>
 
     ${smv ? checklist(f, a) : ''}
@@ -89,12 +89,12 @@ export async function empresa(vista, ticker) {
           <button type="button" data-p="trimestres" aria-pressed="true">Trimestral</button>
           <button type="button" data-p="anual" aria-pressed="false">Anual</button>
           <button type="button" data-p="ttm" aria-pressed="false">12 meses</button></div></div>
-      <div class="tarjeta tabla-cont" id="eeff-tabla"></div>
+      <div class="tabla-cont" id="eeff-tabla"></div>
     </section>` : ''}
 
     <section class="seccion" id="sector">
       <div class="cab"><h2>Comparación con su sector</h2><span class="sub">${esc(titulo(a.sector))} · ordenado por capitalización</span></div>
-      <div class="tarjeta tabla-cont" id="sector-tabla"></div>
+      <div class="tabla-cont" id="sector-tabla"></div>
     </section>
 
     <section class="seccion" id="empresa">
@@ -104,13 +104,13 @@ export async function empresa(vista, ticker) {
 
     <section class="seccion" id="hechos">
       <div class="cab"><h2>Hechos de importancia</h2><span class="sub">Comunicados oficiales de la empresa al mercado</span></div>
-      <div class="tarjeta" id="hechos-cont"><div class="vacio">Consultando la BVL…</div></div>
+      <div id="hechos-cont"><div class="vacio">Consultando la BVL…</div></div>
     </section>
 
     ${smv ? `
     <section class="seccion" id="verificacion">
       <div class="cab"><h2>Verificación y fuentes</h2><span class="sub">Nuestros cálculos frente a una fuente externa</span></div>
-      <div class="tarjeta pad" id="verif-cont"></div>
+      <div id="verif-cont"></div>
     </section>` : ''}`;
 
   const bFav = vista.querySelector('#b-fav');
@@ -154,16 +154,16 @@ export async function empresa(vista, ticker) {
       ['Dividend yield', por.dy ? formatear(por.dy, cur) : ND, a.dps12 ? `${dinero(a.dps12, cur, 4)} por acción en 12 meses` : 'sin dividendos en 12 meses'],
       ['Capitalización', millones(a.mc_pen ? a.mc_pen * escala : r.mc, 'PEN'), a.clases?.length > 1 ? `${a.clases.length} clases de acciones` : 'valor de mercado de la empresa'],
     ];
-    vista.querySelector('#cifras').innerHTML = cifras.map(([l, v, n]) => `<div class="tarjeta cifra"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join('');
+    vista.querySelector('#cifras').innerHTML = cifras.map(([l, v, n]) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join('');
     const caja = vista.querySelector('#ind');
     caja.innerHTML = GRUPOS.map((g) => {
       const items = ind.lista.filter((i) => i.grupo === g);
       if (!items.length) return '';
-      return `<div class="grupo-ind"><h3>${g}</h3><div class="ind-grid">${items.map((i) => `
+      return `<div class="grupo-ind"><h3>${g}</h3>${items.map((i) => `
         <button type="button" class="ind" data-key="${i.key}">
           <span class="l"><span>${esc(i.nombre)}</span>${i.externo ? '<span class="ext" title="Dato de una fuente externa">ref</span>' : ''}</span>
           <span class="v ${i.valor === null ? 'nd' : ''}">${formatear(i, cur)}</span>
-        </button>`).join('')}</div></div>`;
+        </button>`).join('')}</div>`;
     }).join('');
     caja.querySelectorAll('.ind').forEach((b) => b.addEventListener('click', () => abrirIndicador(ind.lista.find((i) => i.key === b.dataset.key))));
   };
@@ -244,14 +244,14 @@ export async function empresa(vista, ticker) {
       return { s, xs: s.map((x) => x.label) };
     };
     const { s: s0, xs: xs0 } = seriesDe('anual');
-    const gRes = tarjeta({ tipo: 'barras', titulo: 'Ingresos y utilidades', sub: f.tipo_financiera === 'banco' ? 'Intereses + comisiones + ROF, resultado de operación y utilidad neta' : f.tipo_financiera === 'seguro' ? 'Primas ganadas + ingresos de inversiones, resultado de operación y utilidad neta' : 'Ventas, utilidad operativa y utilidad neta', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
+    const gRes = grafico({ tipo: 'barras', titulo: 'Ingresos y utilidades', sub: f.tipo_financiera === 'banco' ? 'Intereses + comisiones + ROF, resultado de operación y utilidad neta' : f.tipo_financiera === 'seguro' ? 'Primas ganadas + ingresos de inversiones, resultado de operación y utilidad neta' : 'Ventas, utilidad operativa y utilidad neta', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
       series: [{ nombre: 'Ingresos', valores: s0.map((x) => x.ingresos) }, { nombre: 'Utilidad operativa', valores: s0.map((x) => x.ebit) }, { nombre: 'Utilidad neta', valores: s0.map((x) => x.utilidad_ctrl) }] });
     const margenes = (s) => [
       ...(f.financiera ? [] : [{ nombre: 'Margen bruto', valores: s.map((x) => (x.ingresos > 0 ? x.bruta / x.ingresos : null)) }]),
       { nombre: 'Margen operativo', color: 'var(--s2)', valores: s.map((x) => (x.ingresos > 0 ? x.ebit / x.ingresos : null)) },
       { nombre: 'Margen neto', color: 'var(--s3)', valores: s.map((x) => (x.ingresos > 0 ? x.utilidad_ctrl / x.ingresos : null)) }];
-    const gMar = tarjeta({ tipo: 'lineas', titulo: 'Márgenes', sub: 'Porcentaje de las ventas', xs: xs0, series: margenes(s0), fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 260 });
-    const gFlujo = tarjeta({ tipo: 'barras', titulo: 'Flujo de caja', sub: 'Flujo operativo, inversión en activos y flujo libre', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
+    const gMar = grafico({ tipo: 'lineas', titulo: 'Márgenes', sub: 'Porcentaje de las ventas', xs: xs0, series: margenes(s0), fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 260 });
+    const gFlujo = grafico({ tipo: 'barras', titulo: 'Flujo de caja', sub: 'Flujo operativo, inversión en activos y flujo libre', xs: xs0, fmtY: mm, fmtTip: M, alto: 260,
       series: [{ nombre: 'Flujo operativo', valores: s0.map((x) => x.fco) }, { nombre: 'Inversión (capex)', color: 'var(--s4)', valores: s0.map((x) => x.capex) }, { nombre: 'Flujo libre', color: 'var(--s3)', valores: s0.map((x) => x.fcl) }] });
     cajaRes.append(gRes, gMar, ...(f.financiera ? [] : [gFlujo]));
     vista.querySelectorAll('#per-res button').forEach((b) => b.addEventListener('click', () => {
@@ -264,30 +264,30 @@ export async function empresa(vista, ticker) {
 
     const q = f.trimestres, t = f.ttm, xq = q.map((x) => x.label), xt = t.map((x) => x.label);
     const d = (x, y) => (vacio(x) || vacio(y) || y <= 0 ? null : x / y);
-    const rentab = tarjeta({ tipo: 'lineas', titulo: 'Rentabilidad', sub: f.financiera ? 'Sobre patrimonio (ROE) y activos (ROA), 12 meses' : 'Sobre patrimonio (ROE), activos (ROA) y capital invertido (ROIC), 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
+    const rentab = grafico({ tipo: 'lineas', titulo: 'Rentabilidad', sub: f.financiera ? 'Sobre patrimonio (ROE) y activos (ROA), 12 meses' : 'Sobre patrimonio (ROE), activos (ROA) y capital invertido (ROIC), 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
       series: [{ nombre: 'ROE', valores: t.map((x) => d(x.utilidad_ctrl, x.patrimonio_ctrl)) }, { nombre: 'ROA', valores: t.map((x) => d(x.utilidad, x.activos)) },
         ...(f.financiera ? [] : [{ nombre: 'ROIC', valores: t.map((x) => d(x.ebit + x.impuesto, x.patrimonio_ctrl + x.deuda)) }])] });
-    const balance = tarjeta({ tipo: 'lineas', titulo: 'Estructura del balance', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+    const balance = grafico({ tipo: 'lineas', titulo: 'Estructura del balance', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
       series: [{ nombre: 'Activos', valores: q.map((x) => x.activos) }, { nombre: 'Pasivos', valores: q.map((x) => x.pasivos) }, { nombre: 'Patrimonio', valores: q.map((x) => x.patrimonio) }] });
     if (f.tipo_financiera === 'banco') {
       vista.querySelector('#sol-graf').append(rentab,
-        tarjeta({ tipo: 'lineas', titulo: 'Créditos y depósitos', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+        grafico({ tipo: 'lineas', titulo: 'Créditos y depósitos', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
           series: [{ nombre: 'Cartera de créditos', valores: q.map((x) => x.creditos) }, { nombre: 'Depósitos', valores: q.map((x) => x.depositos) }] }),
-        tarjeta({ tipo: 'lineas', titulo: 'Calidad de la cartera', sub: 'Morosidad (trimestre) y costo de riesgo (12 meses)', xs: xt, fmtY: (v) => pct(v, 1), fmtTip: (v) => pct(v, 2), alto: 250,
+        grafico({ tipo: 'lineas', titulo: 'Calidad de la cartera', sub: 'Morosidad (trimestre) y costo de riesgo (12 meses)', xs: xt, fmtY: (v) => pct(v, 1), fmtTip: (v) => pct(v, 2), alto: 250,
           series: [{ nombre: 'Morosidad', valores: t.map((x) => d(x.cartera_atrasada, x.creditos)) }, { nombre: 'Costo de riesgo', valores: t.map((x) => d(x.provisiones, x.creditos)) }] }),
         balance);
     } else if (f.tipo_financiera === 'seguro') {
       vista.querySelector('#sol-graf').append(rentab,
-        tarjeta({ tipo: 'lineas', titulo: 'Siniestralidad y margen técnico', sub: 'Sobre las primas ganadas, 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
+        grafico({ tipo: 'lineas', titulo: 'Siniestralidad y margen técnico', sub: 'Sobre las primas ganadas, 12 meses', xs: xt, fmtY: (v) => pct(v, 0), fmtTip: (v) => pct(v, 1), alto: 250,
           series: [{ nombre: 'Siniestralidad', valores: t.map((x) => d(x.siniestros, x.primas)) }, { nombre: 'Margen técnico', valores: t.map((x) => d(x.res_tecnico, x.primas)) }] }),
-        tarjeta({ tipo: 'lineas', titulo: 'Inversiones y reservas técnicas', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+        grafico({ tipo: 'lineas', titulo: 'Inversiones y reservas técnicas', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'}`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
           series: [{ nombre: 'Inversiones', valores: q.map((x) => x.inversiones) }, { nombre: 'Reservas técnicas', valores: q.map((x) => x.reservas_tecnicas) }] }),
         balance);
     } else {
       vista.querySelector('#sol-graf').append(rentab,
-        tarjeta({ tipo: 'lineas', titulo: 'Deuda financiera y caja', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
+        grafico({ tipo: 'lineas', titulo: 'Deuda financiera y caja', sub: `Millones de ${me === 'USD' ? 'dólares' : 'soles'} al cierre de cada trimestre`, xs: xq, fmtY: mm, fmtTip: M, alto: 250, desdeCero: true,
           series: [{ nombre: 'Deuda financiera', valores: q.map((x) => x.deuda) }, { nombre: 'Caja', valores: q.map((x) => x.caja) }] }),
-        tarjeta({ tipo: 'lineas', titulo: 'Deuda neta / utilidad operativa', sub: 'Años de utilidad operativa (12 meses) para pagar la deuda neta', xs: xt, fmtY: (v) => veces(v, 1), fmtTip: (v) => veces(v, 2), alto: 250,
+        grafico({ tipo: 'lineas', titulo: 'Deuda neta / utilidad operativa', sub: 'Años de utilidad operativa (12 meses) para pagar la deuda neta', xs: xt, fmtY: (v) => veces(v, 1), fmtTip: (v) => veces(v, 2), alto: 250,
           series: [{ nombre: 'Deuda neta/EBIT', valores: t.map((x) => d(x.deuda_neta, x.ebit)) }] }),
         balance);
     }
@@ -362,7 +362,7 @@ export async function empresa(vista, ticker) {
   const efectivo = (a.dividendos || []).filter((x) => x.tipo === 'efectivo');
   const aCot = (x) => (x.moneda === cur ? x.valor : (a.fx ? (x.moneda === 'USD' ? x.valor * a.fx : x.valor / a.fx) : null));
   if (!(a.dividendos || []).length) {
-    cajaDiv.innerHTML = '<div class="tarjeta pad" style="grid-column:1/-1"><div class="vacio">La BVL no registra dividendos para esta acción.</div></div>';
+    cajaDiv.innerHTML = '<div style="grid-column:1/-1"><div class="vacio">La BVL no registra dividendos para esta acción.</div></div>';
   } else {
     const porAnio = new Map();
     for (const x of efectivo) {
@@ -372,12 +372,12 @@ export async function empresa(vista, ticker) {
     }
     const anios = [...porAnio.keys()].sort().slice(-12);
     if (anios.length) {
-      cajaDiv.append(tarjeta({ tipo: 'barras', titulo: 'Dividendos en efectivo por acción', sub: `Por año de la fecha de corte, en ${cur === 'USD' ? 'dólares' : 'soles'}`, xs: anios.map(String),
+      cajaDiv.append(grafico({ tipo: 'barras', titulo: 'Dividendos en efectivo por acción', sub: `Por año de la fecha de corte, en ${cur === 'USD' ? 'dólares' : 'soles'}`, xs: anios.map(String),
         series: [{ nombre: 'Dividendo por acción', valores: anios.map((y) => porAnio.get(y)) }], fmtY: (v) => num(v, v < 1 ? 2 : 1), fmtTip: (v) => dinero(v, cur, 4), alto: 250 }));
     }
     const lista = [...a.dividendos].reverse().slice(0, 14);
     const tabla = document.createElement('div');
-    tabla.className = 'tarjeta tabla-cont';
+    tabla.className = 'tabla-cont';
     tabla.style.maxHeight = '340px'; tabla.style.overflowY = 'auto';
     tabla.innerHTML = `<table><thead><tr><th>Fecha de corte</th><th class="izq">Tipo</th><th>Por acción</th><th>Acuerdo</th><th>Entrega</th></tr></thead>
       <tbody>${lista.map((x) => `<tr><td class="num">${fecha(x.corte)}</td><td class="izq">${x.tipo === 'efectivo' ? 'Efectivo' : x.tipo === 'acciones' ? 'Acciones liberadas' : 'Otro'}</td>
@@ -400,7 +400,7 @@ export async function empresa(vista, ticker) {
   const pf = a.perfil || {};
   const web = pf.web ? (pf.web.startsWith('http') ? pf.web : `https://${pf.web}`) : null;
   vista.querySelector('#emp-cont').innerHTML = `
-    <div class="tarjeta pad">
+    <div>
       ${pf.descripcion ? `<p style="margin-bottom:14px">${esc(pf.descripcion)}</p>` : ''}
       <dl class="dl2">
         <dt>Razón social</dt><dd>${esc(a.empresa)}</dd>
@@ -414,11 +414,11 @@ export async function empresa(vista, ticker) {
       </dl>
     </div>
     <div class="rejilla" style="align-content:start">
-      ${(a.clases || []).length ? `<div class="tarjeta tabla-cont"><div class="tit"><h3>Clases de acciones</h3></div><table>
+      ${(a.clases || []).length ? `<div class="tabla-cont"><h3>Clases de acciones</h3><table>
         <thead><tr><th>Nemónico</th><th>En circulación</th><th>Valor nominal</th><th>Último precio</th></tr></thead>
         <tbody>${a.clases.map((c) => `<tr><td>${estado.porTicker.has(c.nemonico) ? `<a class="tk" href="#/accion/${encodeURIComponent(c.nemonico)}">${esc(c.nemonico)}</a>` : esc(c.nemonico)}</td>
           <td class="num">${vacio(c.acciones) ? ND : num(c.acciones, 0)}</td><td class="num">${vacio(c.nominal) ? ND : num(c.nominal, 2)}</td><td class="num">${dinero(c.precio, c.moneda)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      ${(pf.directorio || []).length ? `<div class="tarjeta tabla-cont"><div class="tit"><h3>Directorio</h3></div><table>
+      ${(pf.directorio || []).length ? `<div class="tabla-cont"><h3>Directorio</h3><table>
         <tbody>${pf.directorio.slice(0, 12).map((p) => `<tr><td>${esc(p.nombre)}</td><td class="izq tenue">${esc(titulo(p.cargo))}</td></tr>`).join('')}</tbody></table></div>` : ''}
     </div>`;
 
@@ -428,7 +428,7 @@ export async function empresa(vista, ticker) {
       <li><span class="fecha">${fecha(h.fecha)}</span><span><strong>${esc(h.titulo)}</strong>
         ${h.temas?.length && h.temas[0] !== h.titulo ? `<span class="mini" style="display:block">${h.temas.map(esc).join(' · ')}</span>` : ''}
         ${(h.docs || []).map((u, i) => `<a class="mini" href="${esc(u)}" target="_blank" rel="noopener" style="margin-right:10px">Documento ${i + 1}</a>`).join('')}</span></li>`).join('')}</ul>
-      <p class="mini" style="padding:10px 16px;border-top:1px solid var(--rejilla)">${enVivo ? 'Consultado ahora en la BVL.' : `Lista guardada el ${fecha(a.generado)}.`}</p>`
+      <p class="mini" style="margin-top:14px">${enVivo ? 'Consultado ahora en la BVL.' : `Lista guardada el ${fecha(a.generado)}.`}</p>`
       : '<div class="vacio">Sin hechos de importancia en los últimos 12 meses.</div>';
   };
   let vivo = true;

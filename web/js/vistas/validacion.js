@@ -39,18 +39,18 @@ export async function validacion(vista) {
   vista.innerHTML = `
   <div class="miga"><a href="#/metodologia">Metodología</a> › Validación</div>
   <h1>¿Calcula Quipu igual que Investidor10?</h1>
-  <p class="tenue" style="margin:8px 0 0;max-width:820px">Investidor10 no cubre el mercado peruano, así que la comparación se hace con empresas que sí cubre. Tomamos los estados financieros oficiales de ${v.empresas.length} empresas brasileñas en la CVM (el regulador de Brasil), el precio y los dividendos de su bolsa, los pasamos por <strong>el mismo código que calcula las fichas peruanas</strong> y comparamos cada indicador con el que publica Investidor10.</p>
+  <p class="entrada">Investidor10 no cubre el mercado peruano, así que la comparación se hace con empresas que sí cubre. Tomamos los estados financieros oficiales de ${v.empresas.length} empresas brasileñas en la CVM (el regulador de Brasil), el precio y los dividendos de su bolsa, los pasamos por <strong>el mismo código que calcula las fichas peruanas</strong> y comparamos cada indicador con el que publica Investidor10.</p>
 
   <div class="cifras">
-    <div class="tarjeta cifra"><div class="l">Indicadores que coinciden</div><div class="v">${t.ok} de ${comp}</div><div class="n">${pct(t.ok / comp, 0)} · diferencia de hasta 2%</div></div>
-    <div class="tarjeta cifra"><div class="l">Cercanos</div><div class="v">${t.cerca}</div><div class="n">diferencia de 2% a 6%</div></div>
-    <div class="tarjeta cifra"><div class="l">Difieren</div><div class="v">${t.difiere}</div><div class="n">más de 6% · explicados abajo</div></div>
-    <div class="tarjeta cifra"><div class="l">Indicadores sin ninguna diferencia</div><div class="v">${perfectos} de ${conDatos}</div><div class="n">en todas las empresas probadas</div></div>
+    <div class="cifra"><div class="l">Indicadores que coinciden</div><div class="v">${t.ok} de ${comp}</div><div class="n">${pct(t.ok / comp, 0)} · diferencia de hasta 2%</div></div>
+    <div class="cifra"><div class="l">Cercanos</div><div class="v">${t.cerca}</div><div class="n">diferencia de 2% a 6%</div></div>
+    <div class="cifra"><div class="l">Difieren</div><div class="v">${t.difiere}</div><div class="n">más de 6% · explicados abajo</div></div>
+    <div class="cifra"><div class="l">Indicadores sin ninguna diferencia</div><div class="v">${perfectos} de ${conDatos}</div><div class="n">en todas las empresas probadas</div></div>
   </div>
 
   <section class="seccion">
     <div class="cab"><h2>Resumen por empresa</h2><span class="sub">12 meses al último trimestre publicado · comparación del ${fecha((v.generado || '').slice(0, 10))}</span></div>
-    <div class="tarjeta tabla-cont"><table>
+    <div class="tabla-cont"><table>
       <thead><tr><th>Empresa</th><th>Periodo</th><th>Precio usado</th><th>Precio en Investidor10</th><th>Coinciden</th><th>Cercanos</th><th>Difieren</th><th class="izq">Indicadores que no coinciden</th></tr></thead>
       <tbody>${v.empresas.map((e) => `<tr>
         <td><a class="tk" href="#/validacion" data-ir="${esc(e.ticker)}">${esc(e.ticker)}</a><span class="sub">${esc(e.empresa)}</span></td>
@@ -83,7 +83,7 @@ export async function validacion(vista) {
     <div class="cab"><h2>${esc(e.ticker)} · ${esc(e.empresa)}</h2>
       <span class="sub">${e.resumen.ok} coinciden · ${e.resumen.cerca} cercanos · ${e.resumen.difiere} difieren</span>
       <a class="der btn" href="${esc(e.url_i10)}" target="_blank" rel="noopener">Ver en Investidor10</a></div>
-    <div class="tarjeta tabla-cont"><table>
+    <div class="tabla-cont"><table>
       <thead><tr><th>Indicador</th><th class="izq">Nombre en Investidor10</th><th>Quipu</th><th>Investidor10</th><th>Diferencia</th><th class="izq">Resultado</th></tr></thead>
       <tbody>${e.filas.map((f) => `<tr><td>${esc(NOMBRES[f.clave] || f.clave)}</td><td class="izq tenue">${esc(f.nombre_i10)}</td>
         <td class="num">${fmt(f, f.quipu)}</td><td class="num">${fmt(f, f.i10)}</td><td class="num">${vacio(f.dif) ? '—' : pct(f.dif, 1)}</td>

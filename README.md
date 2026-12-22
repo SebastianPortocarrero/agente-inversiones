@@ -156,6 +156,7 @@ web/                sitio estático (HTML + CSS + JS sin dependencias)
 - `web/css/componentes.css`: cabecera, hero, buscador, cinta, rankings. Muestra en `#/sistema`.
 - `python3 tests/interfaz.py`: pulsa los botones en Chrome y comprueba el resultado (con `scripts/servir.sh` abierto).
 - `web/js/cuerdas.js` (movimiento e interacción) y `web/js/hilado.js` (dibujo en WebGL): el quipu del hero. El algodón y los nudos de `web/img/*.webp` se fabrican con `herramientas/cuerdas_blender.py`; `tenir_hilos.py` saca de ahí los hilos teñidos de la página. No hace falta correrlos para actualizar datos. Todo el movimiento del sitio usa las curvas de `tokens.css`.
+- Diseño: los valores viven en `web/css/tokens.css` y se ven en `#/sistema`. El contenido va abierto, sin cajas; `web/js/hilo.js` pone en cada página el hilo guía y ofrece `hebra()`, la barra de hilo.
 - Favoritos y cartera se guardan solo en el navegador de cada persona.
 
 ## Limitaciones conocidas

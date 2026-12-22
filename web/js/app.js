@@ -11,8 +11,10 @@ import { rankings, vistaFavoritos, vistaCartera, calendario, sistema } from './v
 import { conectarBuscador } from './buscador.js';
 import { favoritos } from './guardado.js';
 import { cerrarPanel } from './panel.js';
+import { tenderHilo } from './hilo.js';
 
 const vista = document.getElementById('vista');
+let soltar = null;       // y la del hilo guía
 let limpiar = null;      // función de limpieza de la vista activa
 
 const RUTAS = [
@@ -37,13 +39,15 @@ async function navegar() {
     if (!m) continue;
     document.querySelectorAll('[data-ruta]').forEach((a) => a.classList.toggle('activa', a.dataset.ruta === nombre));
     if (typeof limpiar === 'function') limpiar();
-    limpiar = null;
+    limpiar = null; soltar?.(); soltar = null;
     cerrarPanel(); cerrarMenus(); abrirNav(false);
     document.body.dataset.vista = nombre;
     // Cada página pinta en su propio contenedor: si la persona cambia de página mientras una
     // ficha carga, la que llega tarde escribe en un contenedor ya retirado y no pisa a la nueva.
-    const caja = document.createElement('div');
-    vista.replaceChildren(caja);
+    // El inicio tiene su propio hilo, que nace del quipu; en las demás lo pone este enrutador.
+    const marco = document.createElement('div'), caja = document.createElement('div');
+    marco.append(caja); vista.replaceChildren(marco);
+    if (nombre !== 'inicio') { caja.className = 'pagina'; soltar = tenderHilo(marco); }
     window.scrollTo(0, 0);
     try {
       const fin = await fn(caja, ...m.slice(1).map((x) => (x ? decodeURIComponent(x) : x)), new URLSearchParams(consulta));
