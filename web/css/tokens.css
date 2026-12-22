@@ -2,22 +2,24 @@
    1. Primitivos: la paleta y las escalas. No se usan directo en componentes.
    2. Semánticos: el papel de cada valor (superficie, tinta, acento…). Es lo que se usa.
    El modo oscuro solo reasigna los semánticos. Referencia visual: #/sistema */
-@font-face { font-family: "Instrument Sans"; src: url("../fuentes/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Host Grotesk"; src: url("../fuentes/host-grotesk.woff2") format("woff2"); font-weight: 300 800; font-display: swap; }
 :root {
   /* ---- primitivos ---- */
   --anil-950: #0d0f22; --anil-900: #14172f; --anil-800: #1f2345; --anil-700: #2a3aa8; --anil-600: #3346d3; --anil-300: #97a4ff; --anil-100: #e8ebff;
   --gris-0: #ffffff; --gris-50: #f5f6fa; --gris-100: #eceef4; --gris-200: #dfe2ea; --gris-400: #8990a3; --gris-600: #565d72; --gris-900: #12141f;
 
   /* ---- tipografía ---- */
-  --fuente: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente: "Host Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --t-xs: 12px; --t-sm: 13.5px; --t-md: 15px; --t-lg: 18px; --t-xl: 24px;
-  --t-heroe: clamp(28px, 4.2vw, 46px);
+  --t-heroe: clamp(34px, 5.4vw, 72px);
 
   /* ---- espacio, forma y movimiento ---- */
   --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 72px;
   --radio-s: 8px; --radio: 12px; --radio-pildora: 999px;
   --ancho: 1240px; --alto-barra: 68px;
-  --rapido: 140ms ease-out;
+  /* un solo carácter para todo el movimiento: arranca pronto y frena largo */
+  --curva: cubic-bezier(.22, 1, .36, 1);
+  --rapido: 260ms var(--curva); --medio: 520ms var(--curva); --lento: 1100ms var(--curva);
 
   /* ---- semánticos (claro) ---- */
   color-scheme: light;

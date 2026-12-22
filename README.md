@@ -155,6 +155,7 @@ web/                sitio estático (HTML + CSS + JS sin dependencias)
 - `web/css/tokens.css`: colores, tipografía, espacios y radios. Cambiar un valor ahí cambia todo el sitio.
 - `web/css/componentes.css`: cabecera, hero, buscador, cinta, rankings. Muestra en `#/sistema`.
 - `python3 tests/interfaz.py`: pulsa los botones en Chrome y comprueba el resultado (con `scripts/servir.sh` abierto).
+- `web/js/cuerdas.js`: telón de cuerdas del hero. Todo el movimiento del sitio usa las curvas de `tokens.css`.
 - Favoritos y cartera se guardan solo en el navegador de cada persona.
 
 ## Limitaciones conocidas

@@ -19,8 +19,9 @@ export function inicio(vista) {
   vista.innerHTML = `
     <section class="heroe">
       <canvas aria-hidden="true"></canvas>
+      <a class="telon-rotulo" tabindex="-1" aria-hidden="true"></a>
       <div class="heroe-int">
-        <h1>Busca una empresa de la Bolsa de Lima y mira sus fundamentos</h1>
+        <h1>Todas las empresas de la Bolsa de Lima</h1>
         <form role="search">
           <div class="campo">
             <input id="heroe-q" type="search" placeholder="Empresa o nemónico" autocomplete="off" aria-label="Buscar empresa o nemónico">
@@ -31,7 +32,7 @@ export function inicio(vista) {
         <div class="buscados"><span>Más negociadas:</span>${activas.slice(0, 5).map((f) => `<a class="ficha" href="${url(f.t)}">${esc(f.n || f.t)}</a>`).join('')}
           <a class="avanzada" href="#/acciones">Búsqueda avanzada</a></div>
       </div>
-      <div class="heroe-clave">Cada cuerda es una empresa. Pasa el cursor para ver cuál.</div>
+      <div class="heroe-clave">Pasa la mano por las cuerdas: cada una es una empresa</div>
     </section>
     <nav class="cinta" aria-label="Cotizaciones de las acciones más negociadas"><div class="cinta-pista">
       ${cinta.map((f) => itemCinta(f)).join('')}<div aria-hidden="true" style="display:flex">${cinta.map((f) => itemCinta(f, true)).join('')}</div></div></nav>
@@ -71,8 +72,19 @@ export function inicio(vista) {
     pintarRankings();
   }));
   pintarRankings();
-  conectarBuscador({ campo: vista.querySelector('#heroe-q'), lista: vista.querySelector('#heroe-sug'), form: vista.querySelector('.heroe form') });
-  const soltar = cuerdas(vista.querySelector('.heroe canvas'), vista.querySelector('.heroe-clave'));
+  const telon = cuerdas(vista.querySelector('.heroe canvas'), vista.querySelector('.telon-rotulo'));
+  conectarBuscador({ campo: vista.querySelector('#heroe-q'), lista: vista.querySelector('#heroe-sug'), form: vista.querySelector('.heroe form'), alMarcar: (r, t) => telon.buscar(r, t) });
+  const frenar = frenarCinta(vista.querySelector('.cinta'));
   document.addEventListener('precios', pintarRankings);
-  return () => { soltar(); document.removeEventListener('precios', pintarRankings); };
+  return () => { telon.soltar(); frenar(); document.removeEventListener('precios', pintarRankings); };
+}
+
+/** La cinta no se detiene en seco: desacelera al pasar el cursor y vuelve a tomar velocidad. */
+function frenarCinta(cinta) {
+  const anim = cinta.querySelector('.cinta-pista').getAnimations()[0];
+  let v = 1, meta = 1, id = 0;
+  const paso = () => { v += (meta - v) * 0.07; if (Math.abs(meta - v) < 0.004) v = meta; anim.playbackRate = v; id = v === meta ? 0 : requestAnimationFrame(paso); };
+  const ir = (m) => () => { meta = m; if (anim && !id) id = requestAnimationFrame(paso); };
+  cinta.addEventListener('pointerenter', ir(0)); cinta.addEventListener('pointerleave', ir(1)); cinta.addEventListener('focusin', ir(0)); cinta.addEventListener('focusout', ir(1));
+  return () => cancelAnimationFrame(id);
 }

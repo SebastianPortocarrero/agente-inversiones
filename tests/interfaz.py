@@ -48,6 +48,7 @@ try:
         # hero
         c = q("#heroe-q"); c.send_keys("ferrey")
         ok("autocompletado", lambda: "FERREYC1" in q("#heroe-sug").text)
+        ok("la búsqueda enciende su cuerda", lambda: "Ferreycorp" in q(".telon-rotulo").text)
         q(".heroe .primario").click(); ok("botón Buscar", lambda: hash_() == "#/accion/FERREYC1")
         ir("#/", ".ranking li a"); c = q("#heroe-q"); c.send_keys("minsur", Keys.ENTER); ok("Enter busca", lambda: "MINSUR" in hash_())
         ir("#/", ".ranking li a"); c = q("#heroe-q"); c.send_keys("banco", Keys.ARROW_DOWN)
@@ -60,14 +61,14 @@ try:
         ir("#/", ".ranking li a")
         x0 = q(".cinta-pista").rect["x"]; time.sleep(0.4); ok("la cinta se mueve", lambda: q(".cinta-pista").rect["x"] != x0)
         ActionChains(d).move_to_element(q(".cinta")).perform(); time.sleep(0.2)
-        ok("la cinta se detiene al pasar", lambda: js("return getComputedStyle(document.querySelector('.cinta-pista')).animationPlayState") == "paused")
+        ok("la cinta se detiene al pasar", lambda: js("return document.querySelector('.cinta-pista').getAnimations()[0].playbackRate") == 0)
         js("document.querySelector('.cinta a').click()"); ok("enlace de la cinta", lambda: hash_().startswith("#/accion/"))
         ir("#/", ".ranking li a")
-        r = q(".heroe canvas").rect; ActionChains(d).move_to_element_with_offset(q(".heroe canvas"), int(-r["width"] / 2 + 60), 0).perform()
-        ok("cuerda muestra empresa", lambda: "ROE" in q(".heroe-clave").text)
+        r = q(".heroe canvas").rect; ActionChains(d).move_to_element_with_offset(q(".heroe canvas"), int(-r["width"] / 2 + 60), int(-r["height"] / 4)).perform()
+        ok("cuerda muestra empresa", lambda: q(".telon-rotulo").is_displayed() and q(".telon-rotulo .n").text)
         ActionChains(d).click().perform(); ok("cuerda abre ficha", lambda: hash_().startswith("#/accion/"))
         # sectores y rankings
-        ir("#/", ".ranking li a"); antes = q("#rankings").text; qq("[data-sec]")[1].click(); ok("píldora de sector", lambda: q("#rankings").text != antes)
+        ir("#/", ".ranking li a"); antes = q("#rankings").text; js("document.querySelector('[data-sec]').scrollIntoView({block:'center',behavior:'instant'})"); time.sleep(0.2); qq("[data-sec]")[1].click(); ok("píldora de sector", lambda: q("#rankings").text != antes)
         for i in range(6):
             ir("#/", ".ranking li a"); js("document.querySelectorAll('.ranking .mas')[arguments[0]].click()", i)
             ok(f"ranking completo {i + 1}", lambda: hash_().startswith("#/rankings/") and qq("tbody tr"))
