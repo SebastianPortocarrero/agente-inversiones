@@ -98,18 +98,48 @@
 body[data-vista="inicio"] main { max-width: none; padding: 0 0 60px; }
 .cab-rank { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 48px 0 18px; }
 .cab-rank h2 { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
-.ranking { display: flex; flex-direction: column; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
-.ranking h3 { padding: 18px 20px 14px; font-size: 17px; font-weight: 600; }
-.ranking ol { list-style: none; margin: 0; padding: 0; flex: 1; }
-.ranking li a { transition: background var(--rapido); display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 20px; border-top: 1px solid var(--rejilla); color: var(--tinta); }
-.ranking li a:hover { background: var(--superficie-2); text-decoration: none; }
+/* prueba: el inicio toma los colores del quipu (algodón crudo de día, la misma noche del hero en oscuro) */
+body[data-vista="inicio"] { --plano: #f7f2e8; --superficie: #fdfaf4; --superficie-2: #efe7d8; --borde: #ddd2be; --rejilla: #e8dfce; --tinta: #1d1a26; --tinta-2: #5c5563; --tinta-3: #756c72; }
+:root[data-theme="dark"] body[data-vista="inicio"] { --plano: var(--anil-950); --superficie: var(--anil-900); --superficie-2: var(--anil-800); --borde: #333963; --rejilla: #232848; --tinta: #f3eee3; --tinta-2: #b9bfdb; --tinta-3: #9299bd; }
+.hilada { position: relative; display: flow-root; padding-bottom: 60px; }
+.hilada .cab-rank { margin: 84px 0 30px; } .hilada .cab-rank h2 { position: relative; font-size: clamp(27px, 3vw, 40px); font-weight: 500; letter-spacing: -.035em; }
+.hilada .pildora { border-color: transparent; background: transparent; color: var(--tinta-2); } .hilada .pildora:hover { color: var(--tinta); background: var(--superficie-2); }
+.hilada .pildora[aria-pressed="true"] { background: var(--acento); color: var(--sobre-acento); }
+/* hilo guía: el mismo algodón del hero, teñido de ocre */
+.guia { position: absolute; top: 0; bottom: 0; left: -40px; width: 24px; overflow: hidden; pointer-events: none; }
+.guia i { position: absolute; inset: 0 0 42px; background: url("../img/hilo-guia.webp") 0 100% / 24px 180px repeat-y; transform: translateY(-101%); will-change: transform; }
+.guia i::after { content: ""; position: absolute; left: -6px; bottom: -42px; width: 36px; height: 44px; background: url("../img/hilo-guia-punta.webp") center / 100% 100% no-repeat; }
+.hilada h2::before { content: ""; position: absolute; left: -66px; top: calc(50% - 27px); width: 36px; height: 54px; background: url("../img/hilo-guia-nudo.webp") center / contain no-repeat; opacity: 0; transform: scale(.7); transition: opacity var(--medio), transform var(--medio); }
+.hilada h2.atado::before { opacity: 1; transform: none; }
+/* un ranking a la vez: a la izquierda se elige, a la derecha la lista abierta */
+.ranking { position: relative; display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 72px; }
+.ranking-menu { position: relative; display: flex; flex-direction: column; align-items: flex-start; }
+.ranking-menu button { padding: 11px 0; border: 0; background: none; color: var(--tinta-3); font-size: 21px; font-weight: 500; letter-spacing: -.02em; text-align: left; white-space: nowrap; cursor: pointer; transition: color var(--medio), transform var(--medio); }
+.ranking-menu button:hover { color: var(--tinta); } .ranking-menu button[aria-pressed="true"] { color: var(--tinta); transform: translateX(8px); }
+.marca-hilo { position: absolute; left: -66px; top: -18px; width: 36px; height: 36px; background: url("../img/hilo-guia-marca.webp") center / contain no-repeat; transition: transform var(--medio); }
+.ranking ol { list-style: none; margin: 0; padding: 0; }
+.ranking li a { display: grid; grid-template-columns: 24px 210px minmax(0, 1fr) 118px; align-items: center; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--rejilla); color: var(--tinta); }
+.ranking li a:hover { text-decoration: none; } .ranking .tk { transition: color var(--rapido); } .ranking li a:hover .tk { color: var(--acento); }
 .ranking .pos { color: var(--tinta-3); font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
-.ranking .tk { display: block; font-weight: 650; }
-.ranking .em { display: block; color: var(--tinta-2); font-size: var(--t-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ranking .v { font-weight: 650; font-variant-numeric: tabular-nums; }
-.ranking .mas { padding: 13px 20px; border-top: 1px solid var(--borde); font-weight: 600; font-size: var(--t-sm); }
-.indices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 28px; }
-.indice .nom { font-size: var(--t-sm); color: var(--tinta-2); } .indice .val { font-size: 21px; font-weight: 650; }
+.ranking .quien { min-width: 0; } .ranking .tk, .ranking .em { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ranking .tk { font-weight: 600; } .ranking .em { color: var(--tinta-2); font-size: var(--t-xs); }
+.ranking .v { font-size: 17px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.ranking .quien, .ranking .v { transition: opacity .18s ease; } .ranking.cambiando .quien, .ranking.cambiando .v { opacity: 0; }
+/* la hebra sale tirada desde la izquierda; su punta marca el valor */
+.hebra { position: relative; height: 24px; overflow: hidden; }
+.hebra i { position: absolute; inset: 4px 0; background: url("../img/hilo-barra.webp") 100% 0 / 120px 16px repeat-x; background-clip: content-box; padding-right: 25px; transform: translateX(calc((var(--largo, 0) - 1) * 100%)); transition: transform var(--lento); }
+.hebra i::after { content: ""; position: absolute; right: 0; top: -4px; width: 29px; height: 24px; background: url("../img/hilo-barra-punta.webp") center / 100% 100% no-repeat; }
+.ranking li:nth-child(2) i { transition-delay: 40ms; } .ranking li:nth-child(3) i { transition-delay: 80ms; } .ranking li:nth-child(4) i { transition-delay: 120ms; } .ranking li:nth-child(5) i { transition-delay: 160ms; }
+.ranking li:nth-child(6) i { transition-delay: 200ms; } .ranking li:nth-child(7) i { transition-delay: 240ms; } .ranking li:nth-child(8) i { transition-delay: 280ms; }
+.ranking .mas { display: inline-block; margin-top: 20px; font-weight: 600; }
+.indices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 28px 40px; }
+.indice .nom { font-size: var(--t-sm); color: var(--tinta-2); min-height: 1.5em; } .indice .val { margin: 4px 0; font-size: 30px; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.hilada th { background: transparent; } .hilada th, .hilada td { padding: 13px 16px 13px 0; }
+@media (max-width: 1359px) { .hilada { padding-left: 74px; } .guia { left: 16px; } .hilada h2::before, .marca-hilo { left: -64px; } }
+@media (max-width: 1000px) {
+  .ranking { grid-template-columns: minmax(0, 1fr); gap: 14px; } .marca-hilo { display: none; }
+  .ranking-menu { flex-direction: row; gap: 22px; overflow-x: auto; scrollbar-width: none; } .ranking-menu button { font-size: 18px; } .ranking-menu button[aria-pressed="true"] { transform: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+}
 
 /* ---- ficha, checklist y cartera ---- */
 .acciones-ficha { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -142,6 +172,8 @@ body[data-vista="inicio"] main { max-width: none; padding: 0 0 60px; }
   .heroe .primario { width: 46px; height: 46px; padding: 0; display: grid; place-items: center; } .heroe .primario span { display: none; } .heroe .primario svg { display: block; }
   .sugerencias a { grid-template-columns: 82px minmax(0, 1fr) auto; } .sugerencias .var { display: none; }
   .cab-rank { margin-top: 34px; } .cab-rank > .pildoras { width: 100%; }
+  .hilada { padding-left: 50px; } .guia { left: 8px; } .hilada h2::before { left: -48px; } .hilada .cab-rank { margin: 56px 0 18px; }
+  .ranking li a { grid-template-columns: 18px minmax(0, 1fr) auto; gap: 2px 10px; } .ranking .hebra { grid-column: 2 / -1; grid-row: 2; }
   .checklist { grid-template-columns: 1fr; }
   .form-cartera label { flex: 1 1 130px; }
   .cifras { grid-template-columns: 1fr 1fr; } .cifra:last-child:nth-child(odd) { grid-column: 1 / -1; }

@@ -70,7 +70,9 @@ try:
         # sectores y rankings
         ir("#/", ".ranking li a"); antes = q("#rankings").text; js("document.querySelector('[data-sec]').scrollIntoView({block:'center',behavior:'instant'})"); time.sleep(0.2); qq("[data-sec]")[1].click(); ok("píldora de sector", lambda: q("#rankings").text != antes)
         for i in range(6):
-            ir("#/", ".ranking li a"); js("document.querySelectorAll('.ranking .mas')[arguments[0]].click()", i)
+            ir("#/", ".ranking li a"); antes = q("#rankings ol").text; js("document.querySelectorAll('[data-rank]')[arguments[0]].click()", i)
+            if i: ok(f"cambia al ranking {i + 1}", lambda: q("#rankings ol").text != antes and qq("[data-rank]")[i].get_attribute("aria-pressed") == "true")
+            time.sleep(0.3); js("document.querySelector('.ranking .mas').click()")
             ok(f"ranking completo {i + 1}", lambda: hash_().startswith("#/rankings/") and qq("tbody tr"))
         ok("ranking conserva sector", lambda: "sector=Mineras" in hash_())
     if PARTE == "menus":

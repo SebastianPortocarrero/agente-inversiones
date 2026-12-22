@@ -15,7 +15,7 @@ const suave = (t) => { const x = Math.min(1, Math.max(0, t)); return 1 - (1 - x)
 
 // tintes de los quipus: algodón crudo, pardos naturales, añil, cochinilla y ocre (en luz lineal)
 const tinte = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
-const [CRUDO, ARENA, CAMELLO, PARDO, ANIL, COCHINILLA, OCRE] = ['#efe3c8', '#d6bd92', '#b5864f', '#7d5233', '#5268c4', '#b53a40', '#d39a3a'].map(tinte);
+const [CRUDO, ARENA, CAMELLO, PARDO, ANIL, COCHINILLA, OCRE] = ['#e9dfc9', '#cdb891', '#a98055', '#76533a', '#5063ad', '#9a4140', '#c0924a'].map(tinte);
 // como en los quipus, el color va por grupos de cuerdas; algunas mezclan un cabo de cada tinte
 const GRUPOS = [[CRUDO, ARENA, CRUDO, CAMELLO], [ANIL, CRUDO, ANIL, ARENA], [CAMELLO, PARDO, ARENA, CAMELLO], [CRUDO, COCHINILLA, ARENA, COCHINILLA], [ARENA, CRUDO, OCRE, CRUDO], [PARDO, CRUDO, CAMELLO, ANIL]];
 
@@ -58,7 +58,7 @@ export function cuerdas(lienzo, etiqueta) {
     // se mide el texto, no su caja: el h1 ocupa todo el ancho aunque sus letras no
     const b = hero.getBoundingClientRect(), cajas = ['h1', 'form', '.buscados'].map((q) => { const g = document.createRange(); g.selectNodeContents(texto.querySelector(q)); return g.getBoundingClientRect(); });
     zona = { x0: Math.min(...cajas.map((c) => c.left)) - b.left - 20, x1: Math.max(...cajas.map((c) => c.right)) - b.left + 20, y: texto.offsetTop + parseFloat(getComputedStyle(texto).paddingTop) };
-    const n = Math.min(empresas.length, Math.round(W / (W < 700 ? 15 : 19.5)));
+    const n = Math.min(empresas.length, Math.round(W / (W < 700 ? 17 : 24)));
     hilos = Array.from({ length: n }, (_, i) => {
       const u = ((i + 0.5) / n) * 2 - 1;                              // −1 … 1 a lo ancho
       const azar = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
