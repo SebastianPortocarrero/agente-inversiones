@@ -33,7 +33,7 @@ abierta, y los múltiplos (P/U, P/VL, dividend yield…) se recalculan al instan
 Niveles de cobertura de cada acción:
 
 - **EEFF SMV** — indicadores propios desde estados financieros oficiales, con historia.
-  Hoy 73 empresas (92 acciones contando sus clases): las peruanas no financieras que se
+  Hoy 73 empresas (93 acciones contando sus clases): las peruanas no financieras que se
   negocian, más bancos (BCP, BBVA, Interbank, Scotiabank, Mibanco, Pichincha, Alfin),
   financieras (Confianza, Proempresa, Caja Los Andes), aseguradoras (Rímac, Pacífico,
   La Positiva, Mapfre, Qualitas, Vivir) y los holdings Credicorp e IFS.
@@ -166,7 +166,8 @@ web/                sitio estático (HTML + CSS + JS sin dependencias)
   no son un servicio de tiempo real con garantía.
 - La API de la BVL y el scanner de TradingView no son servicios con contrato: pueden
   cambiar sin aviso. Para operar el sitio de forma comercial conviene licenciar los datos.
-- El número de acciones es el inscrito en la BVL y no descuenta acciones en tesorería.
+- El número de acciones es el inscrito en la BVL. Las acciones propias en tesorería se descuentan solo cuando la utilidad por acción
+  de SMV y la referencia externa coinciden (Credicorp, Buenaventura).
 - El histórico de precios no está ajustado por dividendos ni por acciones liberadas.
 - Las AFP (Profuturo) usan otra plantilla de SMV que el lector aún no reconoce.
 - El EBITDA propio solo existe cuando la empresa presenta el flujo de efectivo por el

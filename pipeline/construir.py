@@ -259,8 +259,10 @@ def en_circulacion(base, inscritas, acciones_ref):
     """Acciones en circulación cuando la empresa (o sus subsidiarias) tiene acciones propias
     en tesorería: la BVL informa las INSCRITAS, que las incluyen (Credicorp: 94.4 M inscritas,
     79.4 M en circulación). Se corrige solo si dos fuentes independientes coinciden entre sí
-    (±3%) y se apartan de lo inscrito: la utilidad por acción que la propia empresa reporta a
-    SMV (utilidad ÷ UPA) y las acciones en circulación de la referencia externa."""
+    (±3% en el año, o ±1% en al menos dos trimestres: algunas empresas reportan en ciertos
+    trimestres una UPA que incluye a los minoritarios) y se apartan de lo inscrito: la utilidad
+    por acción que la propia empresa reporta a SMV (utilidad ÷ UPA) y las acciones en
+    circulación de la referencia externa."""
     ultimos = base["trimestres"][-4:]
     if not acciones_ref or len(ultimos) < 4 or ultimos[-1]["orden"] - ultimos[0]["orden"] != 3:
         return None
@@ -269,8 +271,24 @@ def en_circulacion(base, inscritas, acciones_ref):
     if utilidad <= 0 or upa <= 0:
         return None
     implicitas = utilidad / upa * 1e6
-    if abs(implicitas / acciones_ref - 1) <= 0.03 and abs(acciones_ref / inscritas - 1) > 0.05 and acciones_ref < inscritas:
+    trimestres = sum(1 for t in ultimos if (t["datos"].get("eps_q") or 0) > 0
+                     and abs((t["datos"].get("utilidad_ctrl_q") or 0) / t["datos"]["eps_q"] * 1e6 / acciones_ref - 1) <= 0.01)
+    if (abs(implicitas / acciones_ref - 1) <= 0.03 or trimestres >= 2) and abs(acciones_ref / inscritas - 1) > 0.05 and acciones_ref < inscritas:
         return acciones_ref
+    return None
+
+
+def clase_del_adr(nem, clases, fx):
+    """Un ADR de una empresa peruana (BVN) no tiene acciones propias inscritas: representa a una
+    acción que sí lo está. Se reconoce porque vale lo mismo (±5%) y entonces equivale 1 a 1."""
+    adr = next((c for c in clases if c["nemonico"] == nem), None)
+    if not adr or adr["acciones"] or not adr["precio"]:
+        return None
+    p = convertir(adr["precio"], adr["moneda"], "PEN", fx)
+    for c in sorted((c for c in clases if c["acciones"] and c["precio"]), key=lambda c: -c["acciones"]):
+        otro = convertir(c["precio"], c["moneda"], "PEN", fx)
+        if p and otro and abs(p / otro - 1) <= 0.05:
+            return c["nemonico"]
     return None
 
 
@@ -320,7 +338,9 @@ def referencia_tv(tv, fx):
         "pvp": en_rango(tv.get("price_book_fq"), 0.05, 100),
         "dy": pct("dividends_yield_current"), "psr": tv.get("price_sales_current"),
         "ev_ebitda": tv.get("enterprise_value_ebitda_ttm"),
-        "roe": pct("return_on_equity"), "roa": pct("return_on_assets"),
+        # ROE y ROA con la definición de Quipu (patrimonio y activos de cierre; TradingView usa promedios)
+        "roe": div(tv.get("price_book_fq"), tv.get("price_earnings_ttm")) or div(tv.get("net_income_ttm"), tv.get("total_equity_fq")),
+        "roa": div(tv.get("net_income_ttm"), tv.get("total_assets")),
         "roic": pct("return_on_invested_capital"),
         "m_bruto": pct("gross_margin"), "m_ebit": pct("operating_margin"), "m_neto": pct("net_margin"),
         "liq": tv.get("current_ratio"), "deuda_pat": tv.get("debt_to_equity"),
@@ -335,7 +355,7 @@ def referencia_tv(tv, fx):
         "pasivos": div(tv.get("total_liabilities_fq"), 1e6), "deuda": div(tv.get("total_debt"), 1e6),
         "caja": div(tv.get("cash_n_short_term_invest_fq"), 1e6),
         "fcl": div(tv.get("free_cash_flow_ttm"), 1e6), "fco": div(tv.get("cash_f_operating_activities_ttm"), 1e6),
-        "acida": tv.get("quick_ratio_fq"), "roce": pct("return_on_capital_employed_fq"),
+        "acida": tv.get("quick_ratio_fq"),
         "cagr_ing": pct("total_revenue_cagr_5y"), "cagr_util": pct("net_income_cagr_5y"),
         "acciones": tv.get("total_shares_outstanding_fundamental"),
         "free_float": pct("float_shares_percent_current"),
@@ -412,6 +432,15 @@ def construir_completo(args):
         mc_pen = capitalizacion(clases, fx)
         if mc_pen is not None:
             mc_pen *= factor     # las comunes no listadas se valoran en proporción a su nominal
+        # Acciones propias en tesorería: se descuentan de toda la empresa (por acción y capitalización)
+        listadas = sorted((c for c in clases if c["acciones"]), key=lambda c: -c["acciones"])
+        circulacion = None
+        if base and listadas and factor == 1.0 and sum(c["acciones"] for c in listadas[1:]) < 0.01 * listadas[0]["acciones"]:
+            circulacion = en_circulacion(base, listadas[0]["acciones"],
+                                         (tv.get(listadas[0]["nemonico"]) or {}).get("total_shares_outstanding_fundamental"))
+        en_calle = circulacion / listadas[0]["acciones"] if circulacion else 1.0
+        if mc_pen is not None:
+            mc_pen *= en_calle
         por_valor = {v.get("nemonico"): v for v in ficha.get("listValue") or []}
         perfil = {
             "descripcion": (ficha.get("esActDescription") or "").strip(),
@@ -437,26 +466,26 @@ def construir_completo(args):
                 precio["p"] = hist["c"][-1]
             divs = dividendos_de(por_valor.get(nem) or {})
             dps, n_div = dps_12m(divs, cur, fx)
-            acc_eq = acciones_equivalentes(clases, nem)
+            comun = clase_del_adr(nem, clases, fx) if base else None
+            acc_eq = acciones_equivalentes(clases, comun or nem)
             if acc_eq:
-                acc_eq *= factor
-            acc_tesoreria = None
-            if acc_eq and len([c for c in clases if c["acciones"]]) == 1 and base:
-                acc_tesoreria = en_circulacion(base, acc_eq, (tv.get(nem) or {}).get("total_shares_outstanding_fundamental"))
-                if acc_tesoreria:
-                    acc_eq = acc_tesoreria
+                acc_eq *= factor * en_calle
+            acc_tesoreria = bool(acc_eq and circulacion)
             ref = referencia_tv(tv.get(nem), fx)
+            mc_nem = mc_pen
+            if not base and ref and ref["mc"] and ref["pvp"] and ref["patrimonio"] and abs(ref["mc"] / ref["patrimonio"] / ref["pvp"] - 1) <= 0.2:
+                mc_nem = ref["mc"]      # la BVL cuenta también las acciones en tesorería (Southern Copper)
 
             fila = {"t": nem, "n": (cot.get("shortName") or "").strip() or nombre_corto(e["companyName"]),
                     "e": e["companyName"].strip(), "sec": e.get("sectorDescription", "").strip(),
                     "cur": cur, **{k: precio[k] for k in ("p", "pa", "ch", "f")},
-                    "mc": r(mc_pen, 1), "dps": r(dps, 6), "ndiv": n_div,
+                    "mc": r(mc_nem, 1), "dps": r(dps, 6), "ndiv": n_div,
                     **{k: res_h.get(k) for k in ("v1m", "v12", "vytd", "liqd", "max52", "min52")}}
             detalle = {"ticker": nem, "empresa": e["companyName"].strip(), "nombre": fila["n"],
                        "sector": fila["sec"], "moneda": cur, "rpj": rpj, "codigo_bvl": e["companyCode"],
                        "isin": (por_valor.get(nem) or {}).get("isin"),
-                       "perfil": perfil, "clases": clases, "acc_eq": acc_eq, "mc_pen": r(mc_pen, 2),
-                       "acc_tesoreria": bool(acc_tesoreria),
+                       "perfil": perfil, "clases": clases, "acc_eq": acc_eq, "mc_pen": r(mc_nem, 2),
+                       "acc_tesoreria": acc_tesoreria,
                        "acc_nota": ("Se usan las acciones en circulación (sin las que la empresa o sus subsidiarias "
                                     "tienen en tesorería), según la utilidad por acción que reporta a SMV."
                                     if acc_tesoreria else None) or ("No todas las acciones de la empresa cotizan en la BVL; las que no cotizan "
@@ -477,8 +506,16 @@ def construir_completo(args):
                 ev = (mc_e + t["deuda_neta"]) if mc_e is not None else None
                 # EBITDA: propio si SMV desglosa D&A; si no, el de la referencia (misma moneda)
                 ebitda = t["ebitda"]
-                if ebitda is None and ref and ref.get("ebitda") and ref.get("moneda_fund") == mon_e:
-                    ebitda = ref["ebitda"]
+                if ebitda is None and ref and ref.get("ebitda"):
+                    if ref.get("moneda_fund") == mon_e:
+                        ref["ebitda_eeff"] = ref["ebitda"]
+                    elif t["activos"] and ref.get("activos"):
+                        # La referencia lo da convertido. Los activos del mismo balance dicen a qué
+                        # tipo de cambio; si ese cambio no es creíble (±5%), no se usa.
+                        cambio = t["activos"] / ref["activos"]
+                        if abs(cambio / convertir(1, ref["moneda_fund"], mon_e, fx) - 1) <= 0.05:
+                            ref["ebitda_eeff"] = ref["ebitda"] * cambio
+                    ebitda = ref.get("ebitda_eeff")
                 fila.update({"cob": "smv", "lpa": r(lpa, 5), "vpa": r(vpa, 5), "ttm": ib["ttm_hasta"],
                              "roe": r(ib["roe"]), "roic": r(ib["roic"]), "m_neto": r(ib["m_neto"]),
                              "m_ebit": r(ib["m_ebit"]), "m_bruto": r(ib["m_bruto"]),

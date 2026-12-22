@@ -103,7 +103,7 @@ function conSmv(a, p) {
   const ev = vacio(mcEmpresa) ? null : mcEmpresa + t.deuda_neta;
   const dps = a.dps12;
   let ebitda = t.ebitda, ebitdaExt = false;
-  if (vacio(ebitda) && a.ref?.ebitda && a.ref.moneda_fund === me) { ebitda = a.ref.ebitda; ebitdaExt = true; }
+  if (vacio(ebitda) && a.ref?.ebitda_eeff) { ebitda = a.ref.ebitda_eeff; ebitdaExt = true; }
   const M = (v) => millones(v, me);
   const hasta = t.label;
   const serieTTM = (fn) => ({ xs: f.ttm.map((x) => x.label), valores: f.ttm.map(fn) });
@@ -320,8 +320,9 @@ function conReferencia(a, p) {
     calc('p_fcl', 'Valuación', 'P/Flujo libre', div(mc, pos(r.fcl)), 'x', 'Capitalización ÷ (Flujo operativo − Inversión en activos)', [MC, ['Flujo de caja libre', M(r.fcl)], ['Flujo operativo', M(r.fco)]]);
     add('roe', 'Rentabilidad', 'ROE', r.roe, '%', 'Utilidad neta ÷ Patrimonio');
     add('roa', 'Rentabilidad', 'ROA', r.roa, '%', 'Utilidad neta ÷ Activos');
-    add('roic', 'Rentabilidad', 'ROIC', r.roic, '%', 'Retorno sobre el capital invertido');
-    if (operativa) add('roce', 'Rentabilidad', 'ROCE', r.roce, '%', 'Utilidad operativa ÷ (Activos totales − Pasivo corriente)');
+    add('roic', 'Rentabilidad', 'ROIC', r.roic, '%', 'Utilidad neta ÷ (Patrimonio + Deuda), según TradingView', { nota: 'TradingView lo calcula distinto que Quipu: no conviene compararlo con el ROIC de las empresas con balance de la SMV.' });
+    const empleado = vacio(r.act_corr) || vacio(r.cap_giro) ? null : r.activos - (r.act_corr - r.cap_giro);
+    calc('roce', 'Rentabilidad', 'ROCE', div(r.ebit, pos(empleado)), '%', 'Utilidad operativa ÷ (Activos totales − Pasivo corriente)', [['Utilidad operativa', M(r.ebit)], ['Activos − Pasivo corriente', M(empleado)]]);
     add('m_bruto', 'Rentabilidad', 'Margen bruto', r.m_bruto, '%', 'Utilidad bruta ÷ Ingresos');
     add('m_ebit', 'Rentabilidad', 'Margen operativo', r.m_ebit, '%', 'Utilidad operativa ÷ Ingresos');
     add('m_neto', 'Rentabilidad', 'Margen neto', r.m_neto, '%', 'Utilidad neta ÷ Ingresos');
