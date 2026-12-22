@@ -1,62 +1,9 @@
-/* Quipu — fundamentos de la Bolsa de Lima
-   Los colores se definen una sola vez por rol; el modo oscuro reasigna los mismos roles. */
-:root {
-  color-scheme: light;
-  --plano: #f6f7f9;
-  --superficie: #ffffff;
-  --superficie-2: #f1f3f6;
-  --tinta: #14181f;
-  --tinta-2: #5b6472;
-  --tinta-3: #8a93a1;
-  --borde: rgba(15, 23, 42, 0.10);
-  --rejilla: #e7e9ee;
-  --eje: #c2c7d0;
-  --acento: #1757ac;
-  --acento-suave: #e6effb;
-  --sube: #006c10;
-  --baja: #c0282a;
-  --aviso-fondo: #fff7e0;
-  --aviso-borde: #f0c75e;
-  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
-  --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-  --ok: #0aac23; --alerta: #b27a00; --critico: #dc3c3d;
-  --radio: 10px;
-  --sombra: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -16px rgba(15, 23, 42, .18);
-}
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --plano: #0b0d10; --superficie: #171a1f; --superficie-2: #1f232a;
-    --tinta: #eef0f3; --tinta-2: #a2a9b5; --tinta-3: #747c89;
-    --borde: rgba(255, 255, 255, 0.10); --rejilla: #2a2f37; --eje: #454c57;
-    --acento: #6aabf1; --acento-suave: #172a44;
-    --sube: #53c556; --baja: #f07778;
-    --aviso-fondo: #2c2410; --aviso-borde: #6b5514;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-    --alerta: #fbb315;
-    --sombra: none;
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --plano: #0b0d10; --superficie: #171a1f; --superficie-2: #1f232a;
-  --tinta: #eef0f3; --tinta-2: #a2a9b5; --tinta-3: #747c89;
-  --borde: rgba(255, 255, 255, 0.10); --rejilla: #2a2f37; --eje: #454c57;
-  --acento: #6aabf1; --acento-suave: #172a44;
-  --sube: #53c556; --baja: #f07778;
-  --aviso-fondo: #2c2410; --aviso-borde: #6b5514;
-  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-  --alerta: #fbb315;
-  --sombra: none;
-}
-
+/* Estilos de las páginas. Los colores, tamaños y radios viven en tokens.css. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
 body {
   margin: 0; background: var(--plano); color: var(--tinta);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 15px/1.5 var(--fuente);
 }
 a { color: var(--acento); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -71,34 +18,6 @@ p { margin: 0; }
 .mini { font-size: 12.5px; color: var(--tinta-2); }
 .sube { color: var(--sube); } .baja { color: var(--baja); }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
-
-/* ---------- barra superior ---------- */
-.barra { position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--superficie) 92%, transparent);
-  backdrop-filter: blur(10px); border-bottom: 1px solid var(--borde); }
-.barra-int { max-width: 1240px; margin: 0 auto; padding: 10px 20px; display: flex; align-items: center; gap: 18px; }
-.marca { display: flex; align-items: center; gap: 9px; font-weight: 750; font-size: 18px; color: var(--tinta); letter-spacing: -0.02em; }
-.marca:hover { text-decoration: none; }
-.marca svg { width: 24px; height: 24px; }
-.nav { display: flex; gap: 2px; }
-.nav a { padding: 6px 11px; border-radius: 7px; color: var(--tinta-2); font-weight: 550; font-size: 14px; }
-.nav a:hover { background: var(--superficie-2); text-decoration: none; color: var(--tinta); }
-.nav a.activa { color: var(--acento); background: var(--acento-suave); }
-.buscador { position: relative; flex: 1; max-width: 420px; margin-left: auto; }
-.buscador input { width: 100%; padding: 8px 12px 8px 34px; border: 1px solid var(--borde); border-radius: 9px;
-  background: var(--superficie-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238a93a1' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") 11px center no-repeat; }
-.buscador input::placeholder { color: var(--tinta-3); }
-.sugerencias { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: var(--superficie); border: 1px solid var(--borde);
-  border-radius: 10px; box-shadow: 0 12px 32px -12px rgba(0,0,0,.35); overflow: hidden; display: none; max-height: 380px; overflow-y: auto; }
-.sugerencias.abierta { display: block; }
-.sugerencias a { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; color: var(--tinta); }
-.sugerencias a:hover, .sugerencias a.sel { background: var(--superficie-2); text-decoration: none; }
-.sugerencias .tk { font-weight: 650; min-width: 84px; }
-.sugerencias .em { color: var(--tinta-2); font-size: 13px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.envivo { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--tinta-2); white-space: nowrap; }
-.envivo i { width: 8px; height: 8px; border-radius: 50%; background: var(--tinta-3); }
-.envivo.ok i { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
-.btn-tema { border: 1px solid var(--borde); background: var(--superficie); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; display: grid; place-items: center; color: var(--tinta-2); }
-.btn-tema:hover { color: var(--tinta); }
 
 /* ---------- estructura ---------- */
 main { max-width: 1240px; margin: 0 auto; padding: 26px 20px 60px; min-height: 70vh; }
@@ -148,22 +67,6 @@ table.eeff td:first-child { position: sticky; left: 0; background: var(--superfi
 table.eeff th:first-child { left: 0; z-index: 2; }
 table.eeff tr.grupo td { font-weight: 700; color: var(--tinta-2); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; background: var(--superficie-2); }
 table.eeff tr.total td { font-weight: 650; }
-
-/* ---------- inicio ---------- */
-.heroe { padding: 18px 0 6px; }
-.heroe h1 { font-size: 34px; max-width: 760px; letter-spacing: -0.025em; }
-.heroe p { color: var(--tinta-2); max-width: 700px; margin-top: 10px; font-size: 16px; }
-.indices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 22px; }
-.indice .nom { font-size: 12.5px; color: var(--tinta-2); }
-.indice .val { font-size: 20px; font-weight: 650; margin-top: 2px; }
-.lista-rank a { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; padding: 9px 16px; color: var(--tinta); border-bottom: 1px solid var(--rejilla); }
-.lista-rank a:last-child { border-bottom: 0; }
-.lista-rank a:hover { background: var(--superficie-2); text-decoration: none; }
-.lista-rank .tk { font-weight: 650; }
-.lista-rank .em { font-size: 12px; color: var(--tinta-2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
-.lista-rank .v { font-weight: 650; font-variant-numeric: tabular-nums; }
-.tarjeta > .tit { padding: 14px 16px 10px; display: flex; align-items: baseline; gap: 8px; border-bottom: 1px solid var(--rejilla); }
-.tarjeta > .tit small { color: var(--tinta-2); font-weight: 400; font-size: 12px; }
 
 /* ---------- ficha de empresa ---------- */
 .miga { font-size: 13px; color: var(--tinta-2); margin-bottom: 10px; }
@@ -259,13 +162,6 @@ table.eeff tr.total td { font-weight: 650; }
   .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .g3 { grid-template-columns: 1fr; }
   .g2 { grid-template-columns: 1fr; }
-  .nav { display: none; }
-  .envivo span { display: none; }
-  .heroe h1 { font-size: 27px; }
   .precio-grande { text-align: left; }
   .precio-grande .p { font-size: 32px; }
-  .nav-movil { display: flex !important; }
 }
-.nav-movil { display: none; gap: 2px; overflow-x: auto; padding: 0 14px 8px; }
-.nav-movil a { padding: 5px 10px; border-radius: 7px; color: var(--tinta-2); font-weight: 550; font-size: 13.5px; white-space: nowrap; }
-.nav-movil a.activa { color: var(--acento); background: var(--acento-suave); }

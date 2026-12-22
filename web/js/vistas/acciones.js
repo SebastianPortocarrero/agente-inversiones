@@ -21,7 +21,9 @@ const ETQ = { smv: ['smv', 'EEFF SMV'], ref: ['', 'Referencia'], min: ['', 'Solo
 // El filtro se conserva al volver desde una ficha
 const filtro = { q: '', sector: '', cob: '', liquidas: true, orden: 'mc', asc: false };
 
-export function acciones(vista) {
+export function acciones(vista, params) {
+  filtro.sector = params.get('sector') || '';       // el sector vive en la URL: se comparte y funciona con «atrás»
+
   const sectores = [...new Set(estado.mercado.map((f) => f.sec).filter(Boolean))].sort();
   vista.innerHTML = `
     <h1>Acciones de la Bolsa de Lima</h1>
@@ -83,7 +85,7 @@ export function acciones(vista) {
     th.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ordenar(th); } });
   });
   vista.querySelector('#f-q').addEventListener('input', (e) => { filtro.q = e.target.value; pintar(); });
-  vista.querySelector('#f-sector').addEventListener('change', (e) => { filtro.sector = e.target.value; pintar(); });
+  vista.querySelector('#f-sector').addEventListener('change', (e) => { filtro.sector = e.target.value; history.replaceState(null, '', `#/acciones${filtro.sector ? `?sector=${encodeURIComponent(filtro.sector)}` : ''}`); pintar(); });
   vista.querySelector('#f-cob').addEventListener('change', (e) => { filtro.cob = e.target.value; pintar(); });
   vista.querySelector('#f-liq').addEventListener('change', (e) => { filtro.liquidas = e.target.checked; pintar(); });
   pintar();

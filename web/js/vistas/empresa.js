@@ -4,6 +4,8 @@ import { estado, accion, hechosEnVivo, horaLima } from '../datos.js';
 import { calcular, formatear, formatoSerie, GRUPOS } from '../indicadores.js';
 import { tarjeta, lineas, barras } from '../graficos.js';
 import { abrirPanel } from '../panel.js';
+import { esFavorito, alternarFavorito, avisar } from '../guardado.js';
+import { checklist } from '../checklist.js';
 import {
   esc, num, pct, pctSigno, veces, dinero, millones, mm, compacto, fecha, fechaDeEntero, fechaCorta, claseVar, titulo, vacio, ND, tipoEeff,
 } from '../formato.js';
@@ -25,7 +27,7 @@ export async function empresa(vista, ticker) {
   const pendientes = (estado.meta.vigilancia?.pendientes || {})[ticker] || a.pendientes || [];
   document.title = `${ticker} · ${a.nombre} — Quipu`;
 
-  const anclas = [['cotizacion', 'Cotización'], ['indicadores', 'Indicadores'],
+  const anclas = [['cotizacion', 'Cotización'], ['indicadores', 'Indicadores'], ...(smv ? [['checklist', 'Checklist']] : []),
     ...(smv ? [['resultados', 'Resultados'], ['solidez', 'Deuda y rentabilidad']] : []),
     ['dividendos', 'Dividendos'], ...(smv ? [['eeff', 'Estados financieros']] : []),
     ['sector', 'Sector'], ['empresa', 'Empresa'], ['hechos', 'Hechos de importancia']];
@@ -39,6 +41,7 @@ export async function empresa(vista, ticker) {
           <span>${esc(a.empresa)}</span><span>·</span><span>${esc(titulo(a.sector))}</span><span>·</span><span>Cotiza en ${cur === 'USD' ? 'dólares' : 'soles'}</span>
           ${smv ? `<span class="etq smv">EEFF SMV a ${esc(f.ttm[f.ttm.length - 1].label)}</span>` : a.cobertura === 'ref' ? '<span class="etq">Indicadores de referencia</span>' : '<span class="etq">Solo precio y dividendos</span>'}
         </div>
+        <div class="acciones-ficha"><button type="button" class="pildora" id="b-fav"></button><a class="pildora" href="#/comparar/${encodeURIComponent(ticker)}">Comparar</a><button type="button" class="pildora" id="b-comp">Compartir</button></div>
       </div>
       <div class="precio-grande" id="precio"></div>
     </div>
@@ -59,6 +62,7 @@ export async function empresa(vista, ticker) {
       <div id="ind"></div>
     </section>
 
+    ${smv ? checklist(f, a) : ''}
     ${smv ? `
     <section class="seccion" id="resultados">
       <div class="cab"><h2>Resultados</h2><span class="sub">Millones de ${me === 'USD' ? 'dólares' : 'soles'}</span>
@@ -108,6 +112,23 @@ export async function empresa(vista, ticker) {
       <div class="cab"><h2>Verificación y fuentes</h2><span class="sub">Nuestros cálculos frente a una fuente externa</span></div>
       <div class="tarjeta pad" id="verif-cont"></div>
     </section>` : ''}`;
+
+  const bFav = vista.querySelector('#b-fav');
+  const pintarFav = () => { const si = esFavorito(ticker); bFav.textContent = si ? '♥ En favoritos' : '♡ Favorito'; bFav.setAttribute('aria-pressed', String(si)); };
+  bFav.addEventListener('click', () => { alternarFavorito(ticker); pintarFav(); });
+  pintarFav();
+  vista.querySelector('#b-comp').addEventListener('click', async () => {
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) await navigator.share({ title: document.title, url: location.href });
+      else { await navigator.clipboard.writeText(location.href); avisar('Enlace copiado'); }
+    } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo copiar: usa la dirección del navegador'); }
+  });
+  const alDesplazar = () => {
+    let actual = null;
+    vista.querySelectorAll('[data-ancla]').forEach((l) => { if ((vista.querySelector(`#${l.dataset.ancla}`)?.getBoundingClientRect().top ?? 1e9) < 160) actual = l; });
+    vista.querySelectorAll('[data-ancla]').forEach((l) => l.classList.toggle('activa', l === actual));
+  };
+  window.addEventListener('scroll', alDesplazar, { passive: true });
 
   vista.querySelectorAll('[data-ancla]').forEach((l) => l.addEventListener('click', (e) => {
     e.preventDefault();
@@ -420,5 +441,5 @@ export async function empresa(vista, ticker) {
   pintarSector();
   const alLlegarPrecios = () => { pintarPrecio(); pintarSector(); };
   document.addEventListener('precios', alLlegarPrecios);
-  return () => { vivo = false; document.removeEventListener('precios', alLlegarPrecios); document.title = 'Quipu — Fundamentos de la Bolsa de Lima'; };
+  return () => { vivo = false; window.removeEventListener('scroll', alDesplazar); document.removeEventListener('precios', alLlegarPrecios); document.title = 'Quipu — Fundamentos de la Bolsa de Lima'; };
 }

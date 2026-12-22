@@ -1,99 +1,78 @@
+// Inicio: hero con buscador, cinta de cotizaciones, rankings, índices y balances presentados.
 import { estado } from '../datos.js';
-import { esc, num, pct, pctSigno, veces, dinero, millones, compacto, fecha, claseVar, vacio } from '../formato.js';
+import { conectarBuscador } from '../buscador.js';
+import { cuerdas } from '../cuerdas.js';
+import { RANKINGS, SECTORES, ordenar } from '../rankings.js';
+import { esc, num, pctSigno, dinero, fecha, claseVar } from '../formato.js';
 
-const LIQUIDA = 10000;   // S/ negociados por día (promedio 90 días) para entrar a un ranking
-
-function rank(titulo, sub, filas, valor) {
-  return `<div class="tarjeta">
-    <div class="tit"><h3>${esc(titulo)}</h3><small>${esc(sub)}</small></div>
-    <div class="lista-rank">${filas.map((f) => `
-      <a href="#/accion/${encodeURIComponent(f.t)}">
-        <span><span class="tk">${esc(f.t)}</span><span class="em">${esc(f.n || f.e)}</span></span>
-        <span class="v">${valor(f)}</span>
-      </a>`).join('') || '<div class="vacio">Sin datos</div>'}</div>
-  </div>`;
-}
+const url = (t) => `#/accion/${encodeURIComponent(t)}`;
+const PORTADA = ['capitalizacion', 'dividendos', 'ingresos', 'pu', 'roe', 'negociadas'];
+let sector = '';
 
 export function inicio(vista) {
-  const pintar = () => {
-    const m = estado.mercado, meta = estado.meta;
-    const liquidas = m.filter((f) => (f.liqd || 0) >= LIQUIDA);
-    const top = (arr, clave, n = 6, asc = false) => arr.filter((f) => !vacio(f[clave]))
-      .sort((a, b) => (asc ? a[clave] - b[clave] : b[clave] - a[clave])).slice(0, n);
-    const conFund = liquidas.filter((f) => f.cob !== 'min');
-    const hoy = m.filter((f) => !vacio(f.ch) && f.ch !== 0);
-    const vig = meta.vigilancia || {};
-    const smv = m.filter((f) => f.cob === 'smv');
+  const { meta } = estado;
+  const activas = [...estado.mercado].sort((a, b) => (b.liqd || 0) - (a.liqd || 0));
+  const itemCinta = (f, oculto) => `<a href="${url(f.t)}" ${oculto ? 'tabindex="-1"' : ''}><span>${esc(f.t)}</span><span data-px="${esc(f.t)}">${dinero(f.p, f.cur)}</span><span data-ch="${esc(f.t)}" class="num ${claseVar(f.ch)}">${f.ch == null ? '—' : pctSigno(f.ch)}</span></a>`;
+  const cinta = activas.slice(0, 16);
+  const ultimos = (meta.vigilancia?.ultimos || []).slice(0, 8);
 
-    vista.innerHTML = `
-      <section class="heroe">
-        <h1>Los fundamentos de la Bolsa de Lima, en un solo lugar</h1>
-        <p>Precio, dividendos e indicadores de ${meta.n_acciones} acciones de ${meta.n_empresas} empresas peruanas. Los indicadores se calculan desde los estados financieros oficiales que cada empresa presenta a la SMV y se actualizan cuando publica un nuevo balance.</p>
-        <div class="indices">
-          ${(meta.indices || []).map((i) => `<div class="tarjeta pad indice">
-            <div class="nom">${esc(i.nombre)}</div>
-            <div class="val num">${num(i.valor, 2)}</div>
-            <div class="num ${claseVar(i.var)}" style="font-weight:600;font-size:13.5px">${pctSigno(i.var)} <span class="mini">· ${fecha(i.fecha)}</span></div>
-          </div>`).join('')}
-        </div>
+  vista.innerHTML = `
+    <section class="heroe">
+      <canvas aria-hidden="true"></canvas>
+      <div class="heroe-int">
+        <h1>Busca una empresa de la Bolsa de Lima y mira sus fundamentos</h1>
+        <form role="search">
+          <div class="campo">
+            <input id="heroe-q" type="search" placeholder="Empresa o nemónico" autocomplete="off" aria-label="Buscar empresa o nemónico">
+            <button class="primario" type="submit" aria-label="Buscar"><span>Buscar</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4.5 4.5"/></svg></button>
+          </div>
+          <div class="sugerencias" id="heroe-sug" role="listbox" aria-label="Empresas"></div>
+        </form>
+        <div class="buscados"><span>Más negociadas:</span>${activas.slice(0, 5).map((f) => `<a class="ficha" href="${url(f.t)}">${esc(f.n || f.t)}</a>`).join('')}
+          <a class="avanzada" href="#/acciones">Búsqueda avanzada</a></div>
+      </div>
+      <div class="heroe-clave">Cada cuerda es una empresa. Pasa el cursor para ver cuál.</div>
+    </section>
+    <nav class="cinta" aria-label="Cotizaciones de las acciones más negociadas"><div class="cinta-pista">
+      ${cinta.map((f) => itemCinta(f)).join('')}<div aria-hidden="true" style="display:flex">${cinta.map((f) => itemCinta(f, true)).join('')}</div></div></nav>
+
+    <div class="cont">
+      <section aria-labelledby="t-rank">
+        <div class="cab-rank"><h2 id="t-rank">Rankings de empresas</h2>
+          <div class="pildoras" role="group" aria-label="Sector">${SECTORES.slice(0, 5).map(([v, n]) => `<button type="button" class="pildora" data-sec="${esc(v)}" aria-pressed="${v === sector}">${n}</button>`).join('')}</div></div>
+        <div class="rejilla g3" id="rankings"></div>
       </section>
 
-      <section class="seccion">
-        <div class="cab"><h2>Rankings</h2><span class="sub">Solo acciones con negociación frecuente (más de S/ ${num(LIQUIDA, 0)} diarios en promedio)</span>
-          <a class="der btn" href="#/acciones">Ver todas las acciones</a></div>
-        <div class="rejilla g4">
-          ${rank('Mayor dividend yield', 'últimos 12 meses', top(liquidas.filter((f) => f.dy > 0 && f.dy < 0.5), 'dy'), (f) => pct(f.dy))}
-          ${rank('Menor P/U', 'utilidad positiva', top(conFund.filter((f) => f.pl >= 1), 'pl', 6, true), (f) => veces(f.pl))}
-          ${rank('Mayor ROE', 'últimos 12 meses', top(conFund.filter((f) => f.roe < 2), 'roe'), (f) => pct(f.roe, 1))}
-          ${rank('Más negociadas', 'promedio diario 90 días', top(m, 'liqd'), (f) => `S/ ${compacto(f.liqd)}`)}
-        </div>
+      <section aria-labelledby="t-ind">
+        <div class="cab-rank"><h2 id="t-ind">Índices del mercado</h2></div>
+        <div class="indices" style="margin-top:0">${(meta.indices || []).map((i) => `<div class="tarjeta pad indice"><div class="nom">${esc(i.nombre)}</div><div class="val">${num(i.valor, 2)}</div>
+          <div class="num ${claseVar(i.var)}" style="font-weight:600">${pctSigno(i.var)} <span class="mini">${fecha(i.fecha)}</span></div></div>`).join('')}</div>
       </section>
 
-      <section class="seccion">
-        <div class="cab"><h2>Movimiento de la última rueda</h2><span class="sub">Variación frente al cierre anterior</span></div>
-        <div class="rejilla g2">
-          ${rank('Mayores alzas', '', top(hoy.filter((f) => f.ch > 0), 'ch', 5), (f) => `<span class="sube">${pctSigno(f.ch)}</span>`)}
-          ${rank('Mayores bajas', '', top(hoy.filter((f) => f.ch < 0), 'ch', 5, true), (f) => `<span class="baja">${pctSigno(f.ch)}</span>`)}
-        </div>
-      </section>
+      ${ultimos.length ? `<section aria-labelledby="t-bal">
+        <div class="cab-rank"><h2 id="t-bal">Últimos balances presentados</h2></div>
+        <div class="tarjeta tabla-cont"><table><thead><tr><th>Empresa</th><th class="izq">Periodo</th><th class="izq">Presentado</th><th class="izq">Estado</th><th class="izq">Aviso</th></tr></thead>
+          <tbody>${ultimos.map((u) => `<tr><td><a class="tk" href="${url(u.ticker)}">${esc(estado.porTicker.get(u.ticker)?.n || u.ticker)}</a><span class="sub">${esc(u.ticker)}</span></td>
+            <td class="izq">${esc(u.periodo)}</td><td class="izq num">${fecha(u.fecha)}</td><td class="izq">${u.incorporado ? '<span class="estado ok">✓ Incorporado</span>' : '<span class="estado cerca">◷ Pendiente</span>'}</td>
+            <td class="izq">${u.doc ? `<a href="${esc(u.doc)}" target="_blank" rel="noopener">Ver documento</a>` : '—'}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    </div>`;
 
-      <section class="seccion">
-        <div class="cab"><h2>Balances presentados</h2>
-          <span class="sub">El sistema vigila los avisos de envío de información financiera a la SMV${vig.revisado ? ` · revisado el ${fecha(vig.revisado.slice(0, 10))}` : ''}</span></div>
-        <div class="tarjeta tabla-cont">
-          ${(vig.ultimos || []).length ? `<table>
-            <thead><tr><th>Empresa</th><th class="izq">Periodo</th><th class="izq">Presentado</th><th class="izq">Estado en Quipu</th><th class="izq">Aviso</th></tr></thead>
-            <tbody>${vig.ultimos.slice(0, 10).map((u) => {
-              const f = estado.porTicker.get(u.ticker);
-              return `<tr>
-                <td><a class="tk" href="#/accion/${encodeURIComponent(u.ticker)}">${esc(u.ticker)}</a><span class="sub">${esc(f?.n || '')}</span></td>
-                <td class="izq">${esc(u.periodo)}</td><td class="izq num">${fecha(u.fecha)}</td>
-                <td class="izq">${u.incorporado
-                  ? '<span class="estado ok">✓ Incorporado</span>'
-                  : '<span class="estado cerca">◷ Pendiente de incorporar</span>'}</td>
-                <td class="izq">${u.doc ? `<a href="${esc(u.doc)}" target="_blank" rel="noopener">Ver documento</a>` : '—'}</td>
-              </tr>`; }).join('')}</tbody></table>` : '<div class="vacio">Aún no se ha ejecutado la vigilancia de balances.</div>'}
-        </div>
-      </section>
-
-      <section class="seccion">
-        <div class="cab"><h2>Cobertura completa</h2><span class="sub">Empresas con estados financieros de SMV procesados trimestre a trimestre</span></div>
-        <div class="tarjeta tabla-cont"><table>
-          <thead><tr><th>Empresa</th><th>Precio</th><th>Hoy</th><th>P/U</th><th>P/VL</th><th>Div. yield</th><th>ROE</th><th>Margen neto</th><th>Capitalización</th><th>Datos a</th></tr></thead>
-          <tbody>${smv.map((f) => `<tr>
-            <td><a class="tk" href="#/accion/${encodeURIComponent(f.t)}">${esc(f.t)}</a><span class="sub">${esc(f.n)}</span></td>
-            <td class="num" data-px="${esc(f.t)}">${dinero(f.p, f.cur)}</td>
-            <td class="num ${claseVar(f.ch)}" data-ch="${esc(f.t)}">${f.ch == null ? '—' : pctSigno(f.ch)}</td>
-            <td class="num">${veces(f.pl)}</td><td class="num">${veces(f.pvp)}</td><td class="num">${pct(f.dy)}</td>
-            <td class="num">${pct(f.roe, 1)}</td><td class="num">${pct(f.m_neto, 1)}</td>
-            <td class="num">${millones(f.mc, 'PEN')}</td><td class="num">${esc(f.ttm || '')}</td></tr>`).join('')}</tbody>
-        </table></div>
-        <p class="mini" style="margin-top:10px">El resto de acciones muestra precio y dividendos de la BVL, y —cuando existe— indicadores de referencia externos claramente marcados. <a href="#/metodologia">Niveles de cobertura</a></p>
-      </section>`;
+  const pintarRankings = () => {
+    vista.querySelector('#rankings').innerHTML = PORTADA.map((id) => {
+      const r = RANKINGS.find((x) => x.id === id), filas = ordenar(r, sector);
+      return `<article class="ranking"><h3>${r.titulo}</h3><ol>${filas.map((f, i) => `<li><a href="${url(f.t)}"><span class="pos">${i + 1}</span>
+        <span style="min-width:0"><span class="tk">${esc(f.t)}</span><span class="em">${esc(f.n || f.e)}</span></span><span class="v">${r.fmt(f)}</span></a></li>`).join('') || '<li class="vacio">Sin empresas con este dato en el sector</li>'}</ol>
+        <a class="mas" href="#/rankings/${id}${sector ? `?sector=${encodeURIComponent(sector)}` : ''}">Ver ranking completo</a></article>`;
+    }).join('');
   };
-  pintar();
-  let primera = true;
-  const alLlegarPrecios = () => { if (primera) { primera = false; pintar(); } };   // un repintado con precios en vivo
-  document.addEventListener('precios', alLlegarPrecios);
-  return () => document.removeEventListener('precios', alLlegarPrecios);
+  vista.querySelectorAll('[data-sec]').forEach((b) => b.addEventListener('click', () => {
+    sector = b.dataset.sec;
+    vista.querySelectorAll('[data-sec]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    pintarRankings();
+  }));
+  pintarRankings();
+  conectarBuscador({ campo: vista.querySelector('#heroe-q'), lista: vista.querySelector('#heroe-sug'), form: vista.querySelector('.heroe form') });
+  const soltar = cuerdas(vista.querySelector('.heroe canvas'), vista.querySelector('.heroe-clave'));
+  document.addEventListener('precios', pintarRankings);
+  return () => { soltar(); document.removeEventListener('precios', pintarRankings); };
 }

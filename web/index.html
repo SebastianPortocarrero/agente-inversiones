@@ -5,41 +5,62 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quipu — Fundamentos de la Bolsa de Lima</title>
   <meta name="description" content="Indicadores fundamentales, precios, dividendos y estados financieros de las empresas que cotizan en la Bolsa de Valores de Lima, calculados desde los EEFF oficiales de la SMV.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231757ac'/%3E%3Cpath d='M5 7h14M8 7v9M12 7v6M16 7v10' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='12' r='1.5' fill='%23fff'/%3E%3Ccircle cx='12' cy='10' r='1.5' fill='%23fff'/%3E%3Ccircle cx='16' cy='14' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%233346d3'/%3E%3Cpath d='M5 7h14M8 7v9M12 7v6M16 7v10' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='8' cy='12' r='1.5' fill='%23fff'/%3E%3Ccircle cx='12' cy='10' r='1.5' fill='%23fff'/%3E%3Ccircle cx='16' cy='14' r='1.5' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preload" href="fuentes/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/componentes.css">
   <script>
     // Tema elegido por la persona (si eligió uno) antes de pintar, para evitar parpadeo.
-    try { const t = localStorage.getItem('tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+let t; try { t = localStorage.getItem('tema'); } catch (e) {}
+    document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   </script>
 </head>
 <body>
   <header class="barra">
     <div class="barra-int">
+      <button id="hamburguesa" class="icono solo-movil" type="button" aria-label="Menú" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg></button>
       <a class="marca" href="#/" aria-label="Quipu, inicio">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="var(--acento)"/><path d="M5 7h14M8 7v9M12 7v6M16 7v10" stroke="var(--superficie)" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="12" r="1.5" fill="var(--superficie)"/><circle cx="12" cy="10" r="1.5" fill="var(--superficie)"/><circle cx="16" cy="14" r="1.5" fill="var(--superficie)"/></svg>
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h22M8 5v14M14 5v19M20 5v11"/><g fill="currentColor" stroke="none"><ellipse cx="8" cy="13" rx="2.8" ry="3.4"/><ellipse cx="14" cy="18.5" rx="2.8" ry="3.4"/><ellipse cx="20" cy="10.5" rx="2.8" ry="3.4"/></g></svg>
         Quipu
       </a>
-      <nav class="nav" aria-label="Principal">
-        <a href="#/" data-ruta="inicio">Inicio</a>
-        <a href="#/acciones" data-ruta="acciones">Acciones</a>
-        <a href="#/comparar" data-ruta="comparar">Comparar</a>
-        <a href="#/metodologia" data-ruta="metodologia">Metodología</a>
+      <button class="icono" data-paleta type="button" aria-label="Buscar empresa (⌘K)" title="Buscar (⌘K)"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg></button>
+      <nav id="nav" class="nav" aria-label="Principal">
+        <div class="menu" data-ruta="acciones"><button type="button" aria-expanded="false" aria-haspopup="true">Acciones</button><div class="hoja">
+          <a href="#/acciones" class="todo">Todas las acciones</a>
+          <a href="#/acciones?sector=Mineras">Mineras</a>
+          <a href="#/acciones?sector=Bancos%20Y%20Financieras">Bancos y financieras</a>
+          <a href="#/acciones?sector=Industriales">Industriales</a>
+          <a href="#/acciones?sector=Servicios%20P%C3%BAblicos">Servicios públicos</a>
+          <a href="#/acciones?sector=Agrario">Agrarias</a>
+          <a href="#/acciones?sector=Seguros">Seguros</a>
+        </div></div>
+        <div class="menu" data-ruta="rankings"><button type="button" aria-expanded="false" aria-haspopup="true">Rankings</button><div class="hoja">
+          <a href="#/rankings/capitalizacion">Mayor capitalización</a>
+          <a href="#/rankings/dividendos">Mayor dividend yield</a>
+          <a href="#/rankings/ingresos">Mayores ingresos</a>
+          <a href="#/rankings/pu">Menor P/U</a>
+          <a href="#/rankings/roe">Mayor ROE</a>
+          <a href="#/rankings/negociadas">Más negociadas</a>
+          <a href="#/rankings/alzas">Mayores alzas</a>
+          <a href="#/rankings/bajas">Mayores bajas</a>
+        </div></div>
+        <div class="menu" data-ruta="herramientas"><button type="button" aria-expanded="false" aria-haspopup="true">Herramientas</button><div class="hoja">
+          <a href="#/comparar">Comparador de acciones</a>
+          <a href="#/dividendos">Calendario de dividendos</a>
+          <a href="#/acciones">Búsqueda avanzada</a>
+        </div></div>
+        <div class="menu" data-ruta="metodologia"><button type="button" aria-expanded="false" aria-haspopup="true">Metodología</button><div class="hoja">
+          <a href="#/metodologia">Fuentes y fórmulas</a>
+          <a href="#/validacion">Validación con Investidor10</a>
+        </div></div>
       </nav>
-      <div class="buscador">
-        <input id="buscar" type="search" placeholder="Buscar empresa o nemónico (Alicorp, FERREYC1…)" autocomplete="off" aria-label="Buscar empresa o nemónico" aria-controls="sugerencias">
-        <div id="sugerencias" class="sugerencias" role="listbox"></div>
+      <div class="der">
+        <a class="pildora" href="#/favoritos" data-ruta="favoritos" aria-label="Favoritos"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M10 16.8S3 12.7 3 7.7A3.7 3.7 0 0 1 10 6a3.7 3.7 0 0 1 7 1.7c0 5-7 9.1-7 9.1Z"/></svg><span>Favoritos</span><span class="conteo" id="n-fav" hidden></span></a>
+        <a class="pildora" href="#/cartera" data-ruta="cartera" aria-label="Mi cartera"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2.8" y="5" width="14.4" height="11" rx="2.4"/><path d="M12.5 10.5h4.7M5 5l8-2.2V5"/></svg><span>Cartera</span></a>
+        <button id="tema" class="icono" type="button" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg></button>
       </div>
-      <div id="envivo" class="envivo" title="Origen y hora de las cotizaciones"><i></i><span>Cargando…</span></div>
-      <button id="tema" class="btn-tema" type="button" aria-label="Cambiar entre tema claro y oscuro" title="Tema claro / oscuro">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M3.2 12.8l1.1-1.1M11.7 4.3l1.1-1.1"/></svg>
-      </button>
     </div>
-    <nav class="nav-movil" aria-label="Principal (móvil)">
-      <a href="#/" data-ruta="inicio">Inicio</a>
-      <a href="#/acciones" data-ruta="acciones">Acciones</a>
-      <a href="#/comparar" data-ruta="comparar">Comparar</a>
-      <a href="#/metodologia" data-ruta="metodologia">Metodología</a>
-    </nav>
   </header>
 
   <main id="vista"><div class="cargando">Cargando datos del mercado…</div></main>
@@ -48,9 +69,15 @@
     <div class="pie-int">
       <div><strong>Quipu</strong> reúne información pública de la Bolsa de Valores de Lima (precios, dividendos, hechos de importancia) y de la Superintendencia del Mercado de Valores (estados financieros). Proyecto independiente, sin vínculo con la BVL ni la SMV.</div>
       <div>La información es referencial y puede contener errores o retrasos. No es una recomendación de compra o venta. <a href="#/metodologia">Cómo se calculan los indicadores</a></div>
+      <div id="envivo" class="envivo"><i></i><span></span></div>
       <div id="pie-fecha"></div>
     </div>
   </footer>
+
+  <dialog id="paleta" class="paleta" aria-label="Buscar empresa"><form>
+    <input id="buscar" type="search" placeholder="Empresa o nemónico" autocomplete="off" aria-label="Buscar empresa o nemónico">
+    <div id="sugerencias" class="sugerencias" role="listbox" aria-label="Empresas"></div>
+    <div class="ayuda">↑ ↓ para moverte, Enter para abrir, Esc para cerrar</div></form></dialog>
 
   <div id="panel-fondo" class="panel-fondo"></div>
   <aside id="panel" class="panel" role="dialog" aria-modal="true" aria-label="Detalle del indicador" tabindex="-1"></aside>

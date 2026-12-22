@@ -1,0 +1,49 @@
+/* Tokens de diseño de Quipu.
+   1. Primitivos: la paleta y las escalas. No se usan directo en componentes.
+   2. Semánticos: el papel de cada valor (superficie, tinta, acento…). Es lo que se usa.
+   El modo oscuro solo reasigna los semánticos. Referencia visual: #/sistema */
+@font-face { font-family: "Instrument Sans"; src: url("../fuentes/instrument-sans.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+:root {
+  /* ---- primitivos ---- */
+  --anil-950: #0d0f22; --anil-900: #14172f; --anil-800: #1f2345; --anil-700: #2a3aa8; --anil-600: #3346d3; --anil-300: #97a4ff; --anil-100: #e8ebff;
+  --gris-0: #ffffff; --gris-50: #f5f6fa; --gris-100: #eceef4; --gris-200: #dfe2ea; --gris-400: #8990a3; --gris-600: #565d72; --gris-900: #12141f;
+
+  /* ---- tipografía ---- */
+  --fuente: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-xs: 12px; --t-sm: 13.5px; --t-md: 15px; --t-lg: 18px; --t-xl: 24px;
+  --t-heroe: clamp(28px, 4.2vw, 46px);
+
+  /* ---- espacio, forma y movimiento ---- */
+  --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px; --e-7: 48px; --e-8: 72px;
+  --radio-s: 8px; --radio: 12px; --radio-pildora: 999px;
+  --ancho: 1240px; --alto-barra: 68px;
+  --rapido: 140ms ease-out;
+
+  /* ---- semánticos (claro) ---- */
+  color-scheme: light;
+  --plano: var(--gris-50); --superficie: var(--gris-0); --superficie-2: var(--gris-100);
+  --tinta: var(--gris-900); --tinta-2: var(--gris-600); --tinta-3: #6f768a;
+  --borde: var(--gris-200); --rejilla: var(--gris-100); --eje: #c1c6d4;
+  --acento: var(--anil-600); --acento-fuerte: var(--anil-700); --acento-suave: var(--anil-100); --sobre-acento: #ffffff;
+  --sube: #08704a; --baja: #c02b3c;
+  --aviso-fondo: #fff7e0; --aviso-borde: #f0c75e;
+  --ok: #12a06a; --alerta: #946200; --critico: #dc3c3d;
+  --sombra: 0 1px 2px rgba(18, 20, 31, .05);
+  --sombra-flotante: 0 18px 48px -16px rgba(18, 20, 31, .32);
+  /* el hero y la cinta son oscuros en ambos temas */
+  --heroe: var(--anil-950); --heroe-2: var(--anil-900); --heroe-tinta: #ffffff; --heroe-tinta-2: #b9bfdb; --heroe-borde: #333963;
+  --heroe-sube: #4fd6a0; --heroe-baja: #ff8b96;
+  /* series de gráficos (validadas para daltonismo) */
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --plano: #0a0b14; --superficie: #14161f; --superficie-2: #1e212d;
+  --tinta: #eef0f6; --tinta-2: #a6acbd; --tinta-3: #8a91a4;
+  --borde: #2a2e3c; --rejilla: #232734; --eje: #474d5e;
+  --acento: var(--anil-300); --acento-fuerte: #b3bcff; --acento-suave: #222850; --sobre-acento: var(--anil-950);
+  --sube: #4fd6a0; --baja: #ff8b96;
+  --aviso-fondo: #2c2410; --aviso-borde: #6b5514; --alerta: #fbb315;
+  --sombra: none; --sombra-flotante: 0 18px 48px -12px #000;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+}

@@ -150,6 +150,13 @@ web/                sitio estático (HTML + CSS + JS sin dependencias)
   data/             datos generados: mercado.json, meta.json, accion/{NEMONICO}.json
 ```
 
+## Diseño e interfaz
+
+- `web/css/tokens.css`: colores, tipografía, espacios y radios. Cambiar un valor ahí cambia todo el sitio.
+- `web/css/componentes.css`: cabecera, hero, buscador, cinta, rankings. Muestra en `#/sistema`.
+- `python3 tests/interfaz.py`: pulsa los botones en Chrome y comprueba el resultado (con `scripts/servir.sh` abierto).
+- Favoritos y cartera se guardan solo en el navegador de cada persona.
+
 ## Limitaciones conocidas
 
 - Las cotizaciones son las que la BVL publica en su web: sirven para seguir el mercado,

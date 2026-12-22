@@ -533,9 +533,24 @@ def construir_completo(args):
         filas += [f for f in previo.get("acciones", []) if f["t"] not in nuevos]
     filas.sort(key=lambda f: -(f.get("mc") or 0))
     escribir_json(os.path.join(config.WEB_DATA, "mercado.json"), {"acciones": filas})
+    escribir_calendario({f["t"] for f in filas})
     escribir_meta(filas, fx, estado, cobertura)
     cob = {k: sum(1 for f in filas if f["cob"] == k) for k in ("smv", "ref", "min")}
     print(f"Listo: {len(filas)} acciones → web/data  (SMV {cob['smv']}, referencia {cob['ref']}, solo precio {cob['min']})")
+
+
+def escribir_calendario(tickers):
+    """web/data/dividendos.json: dividendos en efectivo con corte en los últimos 12 meses o futuro."""
+    desde = (HOY - datetime.timedelta(days=365)).isoformat()
+    out = []
+    for t in sorted(tickers):
+        d = leer_json(os.path.join(config.WEB_DATA, "accion", f"{t}.json"), {}) or {}
+        for x in d.get("dividendos") or []:
+            corte = (x.get("corte") or "")[:10]
+            if x["tipo"] == "efectivo" and corte > desde:
+                out.append({"t": t, "corte": corte, "entrega": (x.get("entrega") or "")[:10],
+                            "valor": x["valor"], "moneda": x["moneda"]})
+    escribir_json(os.path.join(config.WEB_DATA, "dividendos.json"), out)
 
 
 def escribir_meta(filas, fx, estado, cobertura):
