@@ -1,5 +1,5 @@
-// El hilo guía: baja desde la cabecera uniendo las secciones de cada página y ata un nudo en cada
-// título (h1 y h2). Los nudos se ubican midiendo la página, así que sirven para cualquier vista y
+// El hilo guía: baja y sube con la pantalla uniendo las secciones de cada página, y ata un nudo en cada
+// título (h1 y h2) por el que pasa; al subir, lo desata. Los nudos se ubican midiendo la página, así que sirven para cualquier vista y
 // se reacomodan solos cuando el contenido cambia.
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -23,7 +23,7 @@ export function tenderHilo(cont) {
   const paso = (ahora) => {
     id = 0; if (sucio) ubicar();
     const abajo = scrollY + innerHeight >= document.documentElement.scrollHeight - 4;
-    const meta = quieto || abajo ? alto : Math.min(alto, Math.max(y, innerHeight * 0.82 - cont.getBoundingClientRect().top));   // nunca vuelve a subir
+    const meta = quieto || abajo ? alto : Math.min(alto, Math.max(0, innerHeight * 0.82 - cont.getBoundingClientRect().top));   // sigue a la pantalla al bajar y al subir
     const dt = Math.min(0.05, (ahora - (antes || ahora)) / 1000); antes = ahora;
     y = quieto ? meta : y + (meta - y) * (1 - Math.exp(-4.5 * dt)); if (Math.abs(meta - y) < 0.4) y = meta;
     hilo.style.transform = `translate3d(0,${(y - alto).toFixed(1)}px,0)`;

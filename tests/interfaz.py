@@ -125,6 +125,11 @@ try:
         for h in ("#/accion/CREDITC1", "#/validacion", "#/rankings/roe", "#/cartera", "#/"):
             ir(h); time.sleep(0.4); js("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
             ok(f"hilo en {h}", lambda: js("const c=document.querySelector('.hilada'),t=[...c.querySelectorAll('h1,h2')].filter(x=>x.offsetParent).length;return document.querySelectorAll('.guia').length===1&&t>0&&c.querySelectorAll('.guia b.atado').length===t"), 6)
+        punta = "const g=document.querySelector('.guia');return g.querySelector('i').getBoundingClientRect().bottom"
+        for h in ("#/accion/CREDITC1", "#/"):
+            ir(h); time.sleep(0.4); js("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})"); ok("hilo abajo " + h, lambda: js("return [...document.querySelectorAll('.guia b')].every(b=>b.classList.contains('atado'))"), 6)
+            js("scrollTo({top:document.documentElement.scrollHeight*0.4,behavior:'instant'})")
+            ok("el hilo sube con la pantalla " + h, lambda: 0 < js(punta) < js("return innerHeight") and js("return document.querySelectorAll('.guia b:not(.atado)').length") > 0, 6)
         # ficha en paños: selector de gráficos (clic y teclado), tabla que sigue al periodo y filas plegadas
         ir("#/accion/ALICORC1", "#res-op1"); js("document.querySelector('#res-graf').scrollIntoView({block:'center',behavior:'instant'})"); time.sleep(0.5); q("#res-op1").click(); ok("selector de gráficos", lambda: "elegido" in q("#res-g1").get_attribute("class") and "elegido" not in q("#res-g0").get_attribute("class"))
         q("#res-op1").send_keys(Keys.ARROW_DOWN); ok("selector con teclado", lambda: q("#res-op2").get_attribute("aria-selected") == "true")
