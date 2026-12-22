@@ -36,7 +36,7 @@ function repartir(n, max, minFilas = 1) {
 }
 
 /** Medidas de cada caja para 2, 3 y 4 por fila: clases y variables que usa el CSS. */
-function medidas(n, minFilas) {
+export function medidas(n, minFilas) {
   const r = { 2: repartir(n, 2), 3: repartir(n, 3, minFilas), 4: repartir(n, 4, minFilas) };
   return Array.from({ length: n }, (_, i) => ({
     clase: `${r[2][i].fin ? ' fin-fila fin2' : ''}${r[3][i].fin ? ' fin3' : ''}${r[4][i].fin ? ' fin4' : ''}`,
@@ -44,7 +44,7 @@ function medidas(n, minFilas) {
   }));
 }
 
-function historia(i) {
+export function historia(i) {
   const { xs, valores } = i.serie, n = valores.length, W = 100, H = 34;
   const ok = valores.map((v, k) => [k, v]).filter(([, v]) => !vacio(v));
   const barras = i.serieTipo === 'barras';

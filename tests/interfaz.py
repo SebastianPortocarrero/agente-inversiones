@@ -125,8 +125,14 @@ try:
         for h in ("#/accion/CREDITC1", "#/validacion", "#/rankings/roe", "#/cartera", "#/"):
             ir(h); time.sleep(0.4); js("scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'})")
             ok(f"hilo en {h}", lambda: js("const c=document.querySelector('.hilada'),t=[...c.querySelectorAll('h1,h2')].filter(x=>x.offsetParent).length;return document.querySelectorAll('.guia').length===1&&t>0&&c.querySelectorAll('.guia b.atado').length===t"), 6)
+        # ficha en paños: selector de gráficos (clic y teclado), tabla que sigue al periodo y filas plegadas
+        ir("#/accion/ALICORC1", "#res-op1"); js("document.querySelector('#res-graf').scrollIntoView({block:'center',behavior:'instant'})"); time.sleep(0.5); q("#res-op1").click(); ok("selector de gráficos", lambda: "elegido" in q("#res-g1").get_attribute("class") and "elegido" not in q("#res-g0").get_attribute("class"))
+        q("#res-op1").send_keys(Keys.ARROW_DOWN); ok("selector con teclado", lambda: q("#res-op2").get_attribute("aria-selected") == "true")
+        q("#res-g2 [data-v=t]").click(); ok("gráfico como tabla", lambda: "2025" in q("#res-g2 .tabla-cont").text)
+        js("document.querySelector('#per-res [data-p=trimestres]').click()"); ok("la tabla sigue al periodo", lambda: "3T2026" in q("#res-g2 .tabla-cont").text)
+        antes = len([f for f in qq("#eeff-tabla tr") if f.is_displayed()]); js("document.querySelector('#eeff-tabla + .ver-mas button').click()"); ok("ver todas las cuentas", lambda: len([f for f in qq("#eeff-tabla tr") if f.is_displayed()]) > antes)
         ir("#/accion/AUSTRAC1", ".ind"); ok("trimestre corregido con el acumulado", lambda: "N/D" in q("[data-key=pl]").text and "-" in q("[data-key=roe]").text)
-        ir("#/accion/NUAM", ".ind"); ok("dividendo en otra moneda no da yield falso", lambda: "N/D" in q("[data-key=dy]").text)
+        ir("#/accion/NUAM", ".ind"); ok("dividendo en otra moneda no da yield falso", lambda: "N/D" in q("[data-key=dy]").text and "CLP" in q("#div-tabla").text and not qq("#div-cont .graf") and "undefined" not in q("main").text)
         ir("#/accion/SCCO", ".ind"); ok("valuación completa con referencia", lambda: len(q(".grupo-ind").find_elements(By.CSS_SELECTOR, ".ind")) >= 12)
         js("document.querySelector('[data-key=p_ebit]').click()"); ok("indicador calculado muestra sus datos", lambda: "Utilidad operativa" in q("#panel dl").get_attribute("textContent")); d.switch_to.active_element.send_keys(Keys.ESCAPE)
         ir("#/accion/CREDITC1", "#res-graf svg"); ok("barras dentro del gráfico", lambda: js("return [...document.querySelectorAll('.lienzo svg')].every(s=>{const a=s.getBoundingClientRect().top;return [...s.querySelectorAll('path')].every(p=>p.getBoundingClientRect().top>=a-1)})"))

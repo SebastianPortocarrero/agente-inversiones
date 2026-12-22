@@ -1,5 +1,6 @@
 // Checklist de la ficha: reglas fijas sobre los datos oficiales. Informa, no recomienda.
 import { esc, pct, veces, vacio } from './formato.js';
+import { medidas } from './mosaico.js';
 
 export function checklist(f, a) {
   const t = f.ttm[f.ttm.length - 1], q = f.trimestres, an = f.anual, r = (x, y) => (vacio(x) || vacio(y) || y <= 0 ? null : x / y);
@@ -17,7 +18,19 @@ export function checklist(f, a) {
       [vacio(liq) ? null : liq > 1, 'Liquidez corriente mayor a 1', veces(liq)]]),
     [(a.resumen_precio?.ruedas90 ?? 0) >= 40, 'Se negocia con frecuencia', `${a.resumen_precio?.ruedas90 ?? 0} de unas 62 ruedas en 90 días`],
   ];
-  const v = items.filter(([ok]) => ok !== null);
-  return `<section class="seccion" id="checklist"><div class="cab"><h2>Checklist</h2><span class="sub">Cumple ${v.filter(([ok]) => ok).length} de ${v.length}. Son reglas generales, no una recomendación.</span></div>
-    <ul class="checklist">${items.map(([ok, n, d]) => `<li><span class="m ${ok === null ? 'tenue' : ok ? 'sube' : 'baja'}" aria-label="${ok === null ? 'Sin dato' : ok ? 'Cumple' : 'No cumple'}">${ok === null ? '–' : ok ? '✓' : '✕'}</span><span>${esc(n)}<small>${esc(d)}</small></span></li>`).join('')}</ul></section>`;
+  const v = items.filter(([ok]) => ok !== null), n = v.filter(([ok]) => ok).length, m = medidas(items.length);
+  return `<section class="seccion" id="checklist"><div class="cab"><h2>Checklist</h2><span class="sub">Son reglas generales, no una recomendación.</span></div>
+    <div class="pano tira"><div class="tira-total"><span class="l">Cumple</span><span class="v">${n} <small>de ${v.length}</small></span>${cuerdas(items)}</div>
+    <ul class="checklist">${items.map(([ok, nombre, d], i) => `<li class="${m[i].clase}" style="${m[i].estilo}">${marca(ok)}<span>${esc(nombre)}<small>${esc(d)}</small></span></li>`).join('')}</ul></div></section>`;
+}
+
+const marca = (ok) => `<svg class="m ${ok === null ? 'tenue' : ok ? 'sube' : 'baja'}" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="${ok === null ? 'Sin dato' : ok ? 'Cumple' : 'No cumple'}"><path d="${ok === null ? 'M4 8h8' : ok ? 'm2.5 8.5 3.5 3.5 7.5-8' : 'm3.5 3.5 9 9m0-9-9 9'}"/></svg>`;
+
+/** Un quipu pequeño: una cuerda por regla, en el mismo orden, con nudo en las que se cumplen. */
+function cuerdas(items) {
+  const paso = 15, w = paso * (items.length - 1) + 8;
+  return `<svg class="cuerdas" width="${w}" height="38" viewBox="0 0 ${w} 38" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M1 2h${w - 2}" stroke-width="2.5"/>${items.map(([ok], i) => {
+    const x = 4 + i * paso;
+    return `<path d="M${x} 2v${ok ? 34 : 24}" stroke-width="1.5"${ok ? '' : ' opacity=".5"'}/>${ok ? `<circle cx="${x}" cy="21" r="4" fill="currentColor" stroke="none"/>` : ''}`;
+  }).join('')}</svg>`;
 }

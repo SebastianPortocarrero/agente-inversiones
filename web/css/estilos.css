@@ -178,7 +178,10 @@ table.eeff tr.total td { font-weight: var(--peso-fuerte); }
 .lienzo { position: relative; width: 100%; }
 .lienzo svg { display: block; width: 100%; overflow: visible; }
 .lienzo text { fill: var(--tinta-2); font-size: 11px; font-variant-numeric: tabular-nums; }
-.lienzo .rej { stroke: var(--rejilla); stroke-width: 1; }
+.lienzo text.eje-x.ult, .lienzo text.etq-fin, .lienzo text.etq-bar.ult { fill: var(--tinta); font-weight: 600; }
+.lienzo .rej { stroke: var(--rejilla); stroke-width: 1; stroke-dasharray: 2 3; }
+.lienzo .ult-guia { stroke: var(--eje); stroke-width: 1; stroke-dasharray: 2 3; opacity: .5; pointer-events: none; }
+.lienzo .ult-fondo { fill: var(--superficie-2); opacity: .55; pointer-events: none; } .lienzo .bar-hover { fill: var(--acento-suave); opacity: .55; pointer-events: none; }
 .lienzo .base { stroke: var(--eje); stroke-width: 1; }
 .lienzo .cruz { stroke: var(--eje); stroke-width: 1; pointer-events: none; }
 .globo { position: absolute; pointer-events: none; background: var(--superficie); border: 1px solid var(--borde); border-radius: 8px; padding: 7px 10px;
@@ -214,4 +217,118 @@ table.eeff tr.total td { font-weight: var(--peso-fuerte); }
   .g2 { grid-template-columns: 1fr; }
   .precio-grande { text-align: left; }
   .con-hebra { display: none; }
+}
+
+/* ---------- ficha compacta: el resto de la página, en los mismos paños que los indicadores ----------
+   Todo cuelga de .ficha, que solo lleva la vista de empresa. */
+.ficha .seccion { margin-top: 60px; container: seccion / inline-size; }
+.ficha .seccion > .cab { margin-bottom: 18px; }
+.ficha .celda, .ficha .lado, .ficha .pano > .tabla-cont, .ficha .pano > .graf { min-width: 0; background: var(--superficie); }
+.ficha .celda, .ficha .pano > .graf { padding: 18px; }
+.ficha .pano > .vacio { background: var(--superficie); }
+.ficha .nota { margin-top: 12px; max-width: 90ch; }
+.ficha .segmento button { color: var(--tinta-2); } .ficha .segmento button[aria-pressed="true"] { color: var(--tinta); }
+.ficha .pano :focus-visible:not(a) { outline-offset: -3px; border-radius: var(--radio-s); }
+
+/* cotización */
+.cot-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; } .dato.mayor, .dato:last-child:nth-child(even) { grid-column: 1 / -1; } .cot-datos:empty { display: none; }
+.dato { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 12px 14px; background: var(--superficie); }
+.dato .l { font-size: 13px; line-height: 1.3; color: var(--tinta-2); }
+.dato .v { font-size: var(--t-lg); line-height: 1.2; font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dato.mayor { background: var(--superficie-2); } .dato.mayor .l { font-size: var(--t-md); color: var(--tinta); } .dato.mayor .v { font-size: var(--t-cifra); line-height: 1.1; letter-spacing: -.02em; }
+
+/* checklist: el total en grande con su quipu y las reglas en una tira de celdas */
+.tira-total { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 2px 18px; padding: 14px; background: var(--superficie-2); }
+.tira-total .l { grid-column: 1; font-size: var(--t-md); }
+.tira-total .v { grid-column: 1; font-size: var(--t-cifra); line-height: 1.1; font-weight: var(--peso-fuerte); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tira-total .v small { font-size: var(--t-lg); color: var(--tinta-2); }
+.cuerdas { grid-column: 2; grid-row: 1 / 3; justify-self: end; color: var(--acento); }
+.checklist { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 1px 0; list-style: none; margin: 0; padding: 0; min-width: 0; }
+.checklist li { grid-column: span var(--m2); display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 9px; padding: 12px 14px; background: var(--superficie); font-size: var(--t-sm); font-weight: 500; line-height: 1.3; text-wrap: pretty; }
+.checklist li:not(.fin2) { box-shadow: inset -1px 0 var(--borde); }
+.checklist .m { margin-top: 1px; }
+.checklist small { display: block; margin-top: 3px; font-size: 13px; font-weight: 400; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+
+/* visor: lista de gráficos y el elegido en grande */
+.visor-lista { display: grid; grid-auto-rows: 1fr; gap: 1px; min-width: 0; }
+.visor-op { display: grid; grid-template: "l l" auto "v h" 1fr "t t" auto / minmax(0, auto) minmax(0, 1fr); align-items: center; gap: 4px 14px; min-width: 0; min-height: 44px; padding: 12px 14px; border: 0; background: var(--superficie); text-align: left; cursor: pointer; transition: background-color var(--rapido); }
+.visor-op .l { grid-area: l; font-size: 13px; line-height: 1.3; color: var(--tinta-2); transition: color var(--rapido); }
+.visor-op .v { grid-area: v; font-size: var(--t-lg); line-height: 1.2; font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.visor-op .historia { display: contents; }
+.visor-op svg { grid-area: h; justify-self: end; width: 100%; max-width: 130px; height: 28px; overflow: visible; color: var(--serie); }
+.visor-op rect:not(:last-of-type) { opacity: .5; }
+.visor-op .tramo { grid-area: t; font-size: 11px; line-height: 1.3; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+/* con dos o tres gráficos hay alto de sobra: la mini-vista pasa debajo del dato, a todo el ancho */
+.visor:not([data-n="4"]) .visor-op { grid-template: "l" auto "v" auto "h" 1fr "t" auto / minmax(0, 1fr); } .visor:not([data-n="4"]) .visor-op svg { max-width: none; height: 32px; } .visor[data-n="2"] .visor-op svg { height: 72px; }
+.visor-op:hover { background: var(--acento-suave); } .visor-op:hover .l { color: var(--acento); }
+.visor-op[aria-selected="true"] { background: var(--superficie-2); } .visor-op[aria-selected="true"] .l { color: var(--tinta); font-weight: var(--peso-fuerte); }
+.visor-escena { display: grid; min-width: 0; padding: 18px; background: var(--superficie); }
+.visor-escena .graf { grid-area: 1 / 1; display: flex; flex-direction: column; min-width: 0; visibility: hidden; opacity: 0; transition: opacity var(--rapido); }
+.visor-escena .graf.elegido { visibility: visible; opacity: 1; }
+.visor-escena .lienzo { margin-top: auto; }
+.ficha .graf .tabla-cont { flex: 1 1 0; min-height: 250px; max-height: none !important; }
+
+/* tablas dentro de un paño: una sombra en el borde avisa que hay más columnas a los lados */
+.ficha .pano > .tabla-cont, .ficha .lado > .tabla-cont { background: linear-gradient(to right, var(--superficie) 30%, transparent) 0 0 / 40px 100% no-repeat local, linear-gradient(to left, var(--superficie) 30%, transparent) 100% 0 / 40px 100% no-repeat local, linear-gradient(to right, var(--acento-suave), transparent) 0 0 / 22px 100% no-repeat scroll, linear-gradient(to left, var(--acento-suave), transparent) 100% 0 / 22px 100% no-repeat scroll, var(--superficie); }
+.ficha .pano th, .ficha .pano td { padding: 9px 12px; }
+.ficha .pano th { background: var(--superficie); }
+.ficha .pano th:first-child, .ficha .pano td:first-child { padding-left: 18px; } .ficha .pano th:last-child, .ficha .pano td:last-child { padding-right: 18px; }
+.ficha .graf th:first-child, .ficha .graf td:first-child { padding-left: 0; }
+.ficha .pano > .tabla-cont tr:last-child td, .ficha .lado > .tabla-cont:last-child tr:last-child td { border-bottom-color: transparent; }
+.ficha .eeff td:first-child { min-width: 210px; background: var(--superficie); }
+.ficha .pano .eeff tr.grupo td { padding-top: 9px; background: var(--superficie-2); font-size: var(--t-sm); letter-spacing: 0; }
+.ficha tr.propia td { background: var(--superficie-2); font-weight: var(--peso-fuerte); }
+.ficha .tabla-cont > h3, .ficha .celda > h3 { margin: 0; padding: 16px 18px 4px; font-size: var(--t-md); }
+.lado { display: flex; flex-direction: column; } .lado > .tabla-cont + .tabla-cont { border-top: 1px solid var(--borde); }
+
+.plegado tr:not(.extra):not(:has(~ tr:not(.extra))) td { border-bottom-color: transparent; }
+#div-tabla :is(th, td):not(:first-child) { padding-left: 8px; } #div-tabla :is(th, td):not(:last-child) { padding-right: 8px; } #div-tabla .izq, #dir-tabla td { white-space: normal; }
+
+/* plegado */
+.plegado .extra { display: none; }
+.ver-mas { background: var(--superficie); } .ver-mas[hidden] { display: none; }
+.lado .ver-mas { margin-top: auto; border-top: 1px solid var(--borde); }
+.ver-mas button { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 44px; border: 0; background: none; color: var(--acento); font-size: var(--t-sm); font-weight: var(--peso-fuerte); cursor: pointer; transition: background-color var(--rapido); }
+.ver-mas button:hover { background: var(--acento-suave); }
+.ver-mas svg { transition: transform var(--rapido); } .ver-mas [aria-expanded="true"] svg { transform: rotate(180deg); }
+
+/* empresa y verificación */
+.ficha .celda > p { margin-bottom: 14px; } .ficha .dl2 { font-size: var(--t-sm); } .ficha .dl2 dd { min-width: 0; overflow-wrap: anywhere; }
+
+/* hechos: comunicados en celdas */
+.ficha .hechos { display: grid; gap: 1px; }
+.ficha .hechos li { display: block; padding: 14px 18px; border: 0; background: var(--superficie); line-height: 1.4; } .ficha .hechos.plegado .extra { display: none; }
+.ficha .hechos strong { display: block; } .ficha .hechos a { white-space: nowrap; }
+.ficha .hechos .fecha { display: block; margin-bottom: 2px; font-size: var(--t-xs); }
+
+@container seccion (min-width: 620px) {
+  .cot { grid-template-columns: 200px minmax(0, 1fr); } .cot:has(.cot-datos:empty) { grid-template-columns: minmax(0, 1fr); }
+  .cot-datos { grid-template-columns: minmax(0, 1fr); }
+  .tira { grid-template-columns: minmax(0, 1fr) minmax(0, 3.4fr); }
+  .tira-total { grid-template-columns: auto; align-content: center; } .tira-total .cuerdas { grid-area: auto; justify-self: start; margin-top: 12px; }
+  .checklist li { grid-column: span var(--m3); } .checklist li:not(.fin3) { box-shadow: inset -1px 0 var(--borde); } .checklist li.fin3 { box-shadow: none; }
+  .visor { grid-template-columns: 250px minmax(0, 1fr); }
+  .ficha .hechos { grid-template-columns: 1fr 1fr; } .ficha .hechos li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container seccion (min-width: 860px) {
+  .par:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #div-cont:has(> :nth-child(2)) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+  .par.verif { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); } .verif .dl2 { grid-template-columns: 1fr; gap: 2px; } .verif dd + dt { margin-top: 10px; }
+}
+@container seccion (min-width: 1060px) {
+  .visor { grid-template-columns: 290px minmax(0, 1fr); }
+  .checklist li { grid-column: span var(--m4); } .checklist li:not(.fin4) { box-shadow: inset -1px 0 var(--borde); } .checklist li.fin4 { box-shadow: none; }
+}
+@container seccion (max-width: 619px) {
+  /* en el teléfono la lista va arriba: dos o tres por fila, siempre completas */
+  .visor-lista { grid-template-columns: 1fr 1fr; } .visor[data-n="3"] .visor-lista { grid-template-columns: 1fr; }
+  .visor .visor-op.visor-op { grid-template: "l" 1fr "v" auto "h" auto "t" auto / minmax(0, 1fr); align-items: start; padding: 10px; } .visor .visor-op.visor-op svg { height: 28px; } .visor-op svg { max-width: none; } .visor-op .v { font-size: 15px; }
+  /* tres gráficos: una fila cada uno, con la mini-vista al lado del dato */
+  .visor[data-n="3"] .visor-op.visor-op { grid-template: "l h" auto "v h" auto / minmax(0, 1fr) 120px; padding: 10px 14px; } .visor[data-n="3"] .visor-op .tramo { display: none; }
+  .ficha .pano .eeff td:first-child { min-width: 132px; }
+  .visor-escena, .ficha .celda, .ficha .pano > .graf, .ficha .hechos li { padding: 14px; } .ficha .tabla-cont > h3 { padding-left: 14px; }
+  .ficha .pano th:first-child, .ficha .pano td:first-child { padding-left: 14px; } .ficha .graf .tabla-cont td:first-child, .ficha .graf .tabla-cont th:first-child { padding-left: 0; }
+}
+@media (max-width: 700px) {
+  .ficha .segmento button { min-width: 44px; min-height: 44px; } .ficha .hechos a { display: inline-flex; align-items: center; min-height: 44px; }
 }
