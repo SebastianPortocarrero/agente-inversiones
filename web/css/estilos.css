@@ -99,16 +99,56 @@ table.eeff tr.total td { font-weight: var(--peso-fuerte); }
 .anclas a { padding: 12px 12px; color: var(--tinta-2); font-size: 13.5px; font-weight: 500; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .anclas a:hover { color: var(--tinta); text-decoration: none; border-bottom-color: var(--eje); }
 
-/* indicadores: listas abiertas por grupo, en columnas; cada fila abre su explicación */
-.indicadores { columns: 3 290px; column-gap: 56px; }
-.grupo-ind { break-inside: avoid; margin-bottom: 40px; }
-.grupo-ind > h3 { padding-bottom: 10px; border-bottom: 1px solid var(--borde); }
-.ind { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; padding: 10px 0; border: 0; border-bottom: 1px solid var(--rejilla); background: none; text-align: left; cursor: pointer; transition: border-color var(--rapido); }
-.ind .l { display: flex; align-items: baseline; gap: 6px; font-size: var(--t-sm); color: var(--tinta-2); transition: color var(--rapido), transform var(--rapido); }
-.ind:hover { border-bottom-color: var(--acento); } .ind:hover .l { color: var(--acento); transform: translateX(4px); }
-.ind .v { font-size: 16px; font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ind .v.nd { color: var(--tinta-3); font-weight: 400; }
-.ind .ext { font-size: 10.5px; color: var(--tinta-3); }
+/* indicadores: cada grupo es un paño de cajas unidas por costuras de 1px. La caja principal va
+   en grande con su historia; las demás, en filas repartidas para que nunca quede un hueco.
+   --m2, --m3 y --m4 (mosaico.js) son el ancho de cada caja, en sesentavos, con 2, 3 o 4 por fila. */
+.indicadores { container: indicadores / inline-size; overflow: clip; }
+.ind-rejilla { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 40px 0; }
+.grupo-ind { grid-column: 1 / -1; display: flex; flex-direction: column; min-width: 0; }
+.grupo-ind > h3 { margin-bottom: var(--e-3); }
+.pano { flex: 1; display: grid; gap: 1px; overflow: hidden; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--borde); }
+.pano-principal, .pano-resto { display: grid; gap: 1px 0; grid-auto-rows: 1fr; grid-template-columns: repeat(60, minmax(0, 1fr)); min-width: 0; }
+.ind { grid-column: span var(--m2); display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-width: 0; min-height: 76px; padding: 12px 14px; border: 0; background: var(--superficie); text-align: left; cursor: pointer; transition: background-color var(--rapido); }
+.ind:not(.fin-fila) { box-shadow: inset -1px 0 var(--borde); }
+.ind .l { display: flex; align-items: baseline; gap: 6px; width: 100%; font-size: 13px; line-height: 1.3; color: var(--tinta-2); transition: color var(--rapido); }
+.ind .l > span:first-child { min-width: 0; }
+.ind .ext { margin-left: 1px; font-size: 11px; color: var(--tinta-2); }
+.ind .graf-ico { flex: none; align-self: flex-start; margin: 2px 0 0 auto; color: var(--tinta-3); transition: color var(--rapido); }
+.ind .v { font-size: var(--t-lg); line-height: 1.2; font-weight: var(--peso-fuerte); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ind .v.nd { color: var(--tinta-2); font-weight: 400; }
+.ind.principal { min-height: 96px; padding: 14px; background: var(--superficie-2); }
+.ind.principal .l { font-size: var(--t-md); color: var(--tinta); }
+.ind.principal .v { font-size: var(--t-cifra); line-height: 1.1; letter-spacing: -.02em; }
+.ind .historia { width: 100%; }
+.ind .historia svg { display: block; width: 100%; height: 34px; overflow: visible; color: var(--acento); }
+.ind .historia .barras { max-width: calc(var(--n) * 34px); } .ind .historia rect:not(:last-of-type) { opacity: .5; }
+.ind .historia .tramo { display: block; margin-top: 6px; font-size: 11px; line-height: 1.3; color: var(--tinta-2); font-variant-numeric: tabular-nums; }
+.ind:hover { background: var(--acento-suave); } .ind:hover .l, .ind:hover .graf-ico { color: var(--acento); }
+.ind:focus-visible { outline-offset: -3px; border-radius: var(--radio-s); }
+@container indicadores (min-width: 620px) {
+  /* el espacio entre grupos chicos va como relleno, así todos miden lo mismo */
+  .ind-rejilla { margin-right: calc(-1 * var(--e-5)); } .grupo-ind { padding-right: var(--e-5); }
+  .grupo-ind.chico { grid-column: span var(--m2); }
+  .ancho .pano { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  .ancho .pano-principal .ind, .iguales .ind { grid-column: 1 / -1; box-shadow: none; }
+  .ancho .pano-resto .ind { grid-column: span var(--m3); }
+  .ancho .pano-resto .ind:not(.fin3) { box-shadow: inset -1px 0 var(--borde); } .ancho .pano-resto .ind.fin3 { box-shadow: none; }
+}
+@container indicadores (min-width: 1060px) {
+  .grupo-ind.chico { grid-column: span var(--m4); }
+  .ancho .pano { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); }
+  .ancho .pano-resto .ind { grid-column: span var(--m4); }
+  .ancho .pano-resto .ind:not(.fin4) { box-shadow: inset -1px 0 var(--borde); } .ancho .pano-resto .ind.fin4 { box-shadow: none; }
+}
+/* grupo sin historia: principales en una fila de a dos y el resto debajo, a todo el ancho */
+@container indicadores (min-width: 620px) {
+  .plano .pano { grid-template-columns: minmax(0, 1fr); }
+  .plano .pano-principal .ind { grid-column: span var(--m2); min-height: 84px; } .plano .pano-principal .ind:not(.fin2) { box-shadow: inset -1px 0 var(--borde); }
+}
+@container indicadores (min-width: 860px) {
+  .plano .pano-resto .ind { grid-column: span var(--m4); }
+  .plano .pano-resto .ind:not(.fin4) { box-shadow: inset -1px 0 var(--borde); } .plano .pano-resto .ind.fin4 { box-shadow: none; }
+}
 .muestras { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
 
 /* panel lateral de un indicador */

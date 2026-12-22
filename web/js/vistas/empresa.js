@@ -1,10 +1,11 @@
 // Ficha de una acción: precio, indicadores con su explicación, resultados, deuda,
 // dividendos, estados financieros, pares del sector, empresa y hechos de importancia.
 import { estado, accion, hechosEnVivo, horaLima } from '../datos.js';
-import { calcular, formatear, formatoSerie, GRUPOS } from '../indicadores.js';
+import { calcular, formatear, formatoSerie } from '../indicadores.js';
 import { grafico, lineas, barras } from '../graficos.js';
 import { abrirPanel } from '../panel.js';
 import { esFavorito, alternarFavorito, avisar } from '../guardado.js';
+import { mosaico } from '../mosaico.js';
 import { checklist } from '../checklist.js';
 import {
   esc, num, pct, pctSigno, veces, dinero, millones, mm, compacto, fecha, fechaDeEntero, fechaCorta, claseVar, titulo, vacio, ND, tipoEeff,
@@ -136,7 +137,11 @@ export async function empresa(vista, ticker) {
   }));
 
   // ------------------------------------------------------------ cabecera, cifras e indicadores (dependen del precio)
-  let ind = null;
+  let ind = null, pintado = '';
+  vista.querySelector('#ind').addEventListener('click', (e) => {
+    const b = e.target.closest('.ind');
+    if (b) abrirIndicador(ind.lista.find((i) => i.key === b.dataset.key));
+  });
   const pintarPrecio = () => {
     const r = fila(), p = r.p;
     ind = calcular(a, p);
@@ -156,16 +161,11 @@ export async function empresa(vista, ticker) {
     ];
     vista.querySelector('#cifras').innerHTML = cifras.map(([l, v, n]) => `<div class="cifra"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${esc(n)}</div></div>`).join('');
     const caja = vista.querySelector('#ind');
-    caja.innerHTML = GRUPOS.map((g) => {
-      const items = ind.lista.filter((i) => i.grupo === g);
-      if (!items.length) return '';
-      return `<div class="grupo-ind"><h3>${g}</h3>${items.map((i) => `
-        <button type="button" class="ind" data-key="${i.key}">
-          <span class="l"><span>${esc(i.nombre)}</span>${i.externo ? '<span class="ext" title="Dato de una fuente externa">ref</span>' : ''}</span>
-          <span class="v ${i.valor === null ? 'nd' : ''}">${formatear(i, cur)}</span>
-        </button>`).join('')}</div>`;
-    }).join('');
-    caja.querySelectorAll('.ind').forEach((b) => b.addEventListener('click', () => abrirIndicador(ind.lista.find((i) => i.key === b.dataset.key))));
+    const html = mosaico(ind.lista, cur);
+    if (html === pintado) return;            // el precio no movió nada: se deja como está
+    const foco = caja.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    caja.innerHTML = pintado = html;
+    if (foco) caja.querySelector(`[data-key="${foco}"]`)?.focus({ preventScroll: true });
   };
 
   const abrirIndicador = (i) => {
