@@ -113,6 +113,8 @@ jobs:
           git diff --cached --quiet || git commit -m "cobertura: se agrega $NUEVAS"
           git pull --rebase
           git push
+      - name: Huellas de los archivos (evita mezclar versiones en caché)
+        run: python -m pipeline.sellar
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

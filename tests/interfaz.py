@@ -13,6 +13,7 @@ PARTES = ("hero", "menus", "ficha", "movil")
 arg = sys.argv[1:]
 PARTE = arg.pop(0) if arg and arg[0] in PARTES else None
 if not PARTE:
+    if subprocess.run([sys.executable, "-m", "pipeline.sellar", "--revisar"], cwd=__file__.rsplit("/", 2)[0] if "/" in __file__ else "..").returncode: sys.exit(1)
     ps = [subprocess.Popen([sys.executable, __file__, p, *arg]) for p in PARTES]
     sys.exit(max([p.wait() for p in ps]))
 BASE = (arg[0] if arg else "http://localhost:8000").rstrip("/") + "/index.html"
