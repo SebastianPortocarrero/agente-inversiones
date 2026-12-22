@@ -19,7 +19,7 @@
 /* ---- cabecera ---- */
 .barra { position: sticky; top: 0; z-index: 40; background: var(--superficie); border-bottom: 1px solid var(--borde); }
 .barra-int { max-width: calc(var(--ancho) + 2 * var(--margen)); height: var(--alto-barra); margin: 0 auto; padding: 0 var(--margen); display: flex; align-items: center; gap: 6px; }
-.marca { display: flex; align-items: center; gap: 9px; margin-right: 14px; font-weight: 700; font-size: 22px; letter-spacing: -.03em; color: var(--tinta); }
+.marca { display: flex; align-items: center; gap: 9px; margin-right: 14px; font-weight: 700; font-size: 22px; letter-spacing: -.02em; color: var(--tinta); }
 .marca:hover { text-decoration: none; }
 .marca svg { width: 28px; height: 28px; color: var(--acento); }
 .nav { display: flex; align-items: center; }
@@ -56,19 +56,19 @@
 
 /* ---- hero ---- */
 .heroe { position: relative; display: grid; place-items: center; min-height: min(780px, calc(100svh - var(--alto-barra) - 42px)); overflow: clip; overflow-clip-margin: 420px; color: var(--heroe-tinta);
-  background: radial-gradient(90% 75% at 50% 108%, #262c63 0%, transparent 70%), var(--heroe); }
+  background: radial-gradient(90% 75% at 50% 108%, var(--heroe-luz) 0%, transparent 70%), var(--heroe); }
 .heroe canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .heroe-int { position: relative; z-index: 2; width: 100%; max-width: 860px; padding: 170px 20px 60px; text-align: center; pointer-events: none; }
 .heroe-int form, .heroe-int a { pointer-events: auto; }
-.heroe h1 { font-size: var(--t-heroe); font-weight: 500; line-height: 1.02; letter-spacing: -.045em; text-wrap: balance; }
+.heroe h1 { font-size: var(--t-heroe); font-weight: var(--peso-titulo); line-height: 1.04; letter-spacing: var(--junto); text-wrap: balance; }
 .heroe form { position: relative; z-index: 3; margin: 38px auto 0; max-width: 620px; }
-.heroe .campo { display: flex; align-items: center; height: 66px; padding: 0 9px 0 28px; border-radius: var(--radio-pildora); background: #fff; box-shadow: 0 0 0 0 rgba(151, 164, 255, 0); transition: box-shadow var(--medio), transform var(--medio); }
-.heroe .campo:focus-within { box-shadow: 0 0 0 5px rgba(151, 164, 255, .45), 0 24px 70px -20px rgba(120, 136, 255, .65); transform: scale(1.015); }
+.heroe .campo { display: flex; align-items: center; height: 66px; padding: 0 9px 0 28px; border-radius: var(--radio-pildora); background: #fff; box-shadow: 0 0 0 0 transparent; transition: box-shadow var(--medio), transform var(--medio); }
+.heroe .campo:focus-within { box-shadow: 0 0 0 5px color-mix(in srgb, var(--heroe-foco) 45%, transparent), 0 24px 70px -20px color-mix(in srgb, var(--heroe-foco) 60%, transparent); transform: scale(1.015); }
 .heroe .campo input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: #12141f; font-size: 18px; }
 .heroe .campo input::placeholder { color: #666d80; }
 .heroe .campo input::-webkit-search-cancel-button { display: none; }
-.heroe .primario { height: 48px; padding: 0 26px; background: var(--anil-600); color: #fff; }
-.heroe .primario:hover { background: var(--anil-700); }
+.heroe .primario { height: 48px; padding: 0 26px; background: var(--heroe-acento); color: var(--heroe-sobre-acento); }
+.heroe .primario:hover { background: var(--heroe-acento-fuerte); }
 .heroe .primario svg { display: none; width: 18px; height: 18px; }
 .buscados { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 20px; margin-top: 24px; font-size: var(--t-sm); color: var(--heroe-tinta-2); }
 .buscados a { padding: 5px 0; color: #fff; font-weight: 500; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--medio); }
@@ -92,7 +92,7 @@
 .cinta { overflow: hidden; background: var(--heroe-2); border-top: 1px solid var(--heroe-borde); }
 .cinta-pista { display: flex; width: max-content; animation: correr 90s linear infinite; }
 .cinta a { display: flex; gap: 9px; padding: 11px 18px; color: #fff; font-size: var(--t-sm); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.cinta a:hover { background: var(--anil-800); text-decoration: none; }
+.cinta a:hover { background: var(--heroe-3); text-decoration: none; }
 .cinta .sube { color: var(--heroe-sube); } .cinta .baja { color: var(--heroe-baja); }
 @keyframes correr { to { transform: translateX(-50%); } }
 

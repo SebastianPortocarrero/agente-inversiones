@@ -87,7 +87,7 @@ table.eeff tr.total td { font-weight: var(--peso-fuerte); }
 /* cifras abiertas: índices del inicio, resumen de la empresa, cartera y validación */
 .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 28px 40px; }
 .cifra .l { font-size: var(--t-sm); color: var(--tinta-2); min-height: 1.5em; }
-.cifra .v { margin: 4px 0; font-size: var(--t-cifra); font-weight: var(--peso-titulo); letter-spacing: -.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cifra .v { margin: 4px 0; font-size: var(--t-cifra); font-weight: var(--peso-titulo); letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .cifra .n { font-size: var(--t-xs); color: var(--tinta-2); }
 .ficha-cab + .cifras { margin-top: 44px; } #cart > .cifras { margin: 48px 0 28px; }
 .aviso { display: flex; gap: 12px; align-items: flex-start; padding: 16px 20px; background: var(--aviso-fondo); border-radius: var(--radio); font-size: var(--t-sm); margin-top: 28px; }
